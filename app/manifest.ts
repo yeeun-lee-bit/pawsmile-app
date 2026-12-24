@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
+import { tr } from '@/lib/i18n'
 
 export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'PAWSMILE — 반려견 구강관리',
+    name: tr("PAWSMILE — 반려견 구강관리"),
     short_name: 'PAWSMILE',
     lang: 'ko',
     start_url: '/home',

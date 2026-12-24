@@ -1,11 +1,13 @@
 'use client'
 
 import { Toaster } from '@/components/ui/sonner'
+import { LocaleGate } from '@/components/locale-gate'
 import { AppProvider } from '@/lib/store'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <AppProvider>
+    <LocaleGate>
+      <AppProvider>
       {children}
       <Toaster
         position="top-center"
@@ -16,5 +18,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         }}
       />
     </AppProvider>
+    </LocaleGate>
   )
 }

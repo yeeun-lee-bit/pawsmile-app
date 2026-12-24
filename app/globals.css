@@ -299,3 +299,13 @@
     animation: none;
   }
 }
+
+/* 수의사용 리포트를 인쇄·PDF로 저장할 때 화면 틀을 풀어 전체 내용을 출력합니다. */
+@media print {
+  aside, nav, [data-sonner-toaster] { display: none !important; }
+  body div:has(#app-scroll), #phone-frame, #app-scroll {
+    display: block !important; height: auto !important; max-height: none !important; width: auto !important;
+    overflow: visible !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; background: #fff !important;
+  }
+  .anim-rise { animation: none !important; transform: none !important; opacity: 1 !important; }
+}

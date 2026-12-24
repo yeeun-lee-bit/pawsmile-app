@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n'
 
 interface FrameSheetProps {
   open: boolean
@@ -82,9 +83,10 @@ export function FrameSheet({
 
   return createPortal(
     <div className="absolute inset-0 z-50 flex">
+      
       <button
         type="button"
-        aria-label="시트 닫기"
+        aria-label={tr("시트 닫기")}
         onClick={onClose}
         className="anim-fade absolute inset-0 cursor-default bg-forest/45 backdrop-blur-[2px]"
       />
@@ -101,11 +103,14 @@ export function FrameSheet({
             : 'mt-auto max-h-[90%] rounded-t-[2rem]',
         )}
       >
+        
         {!center && (
           <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-border" aria-hidden="true" />
         )}
         <header className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
+          
           <div className="min-w-0">
+            
             <h2 className="text-[18px] font-bold tracking-tight text-foreground">{title}</h2>
             {description && (
               <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{description}</p>
@@ -114,9 +119,10 @@ export function FrameSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="닫기"
+            aria-label={tr("닫기")}
             className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition hover:bg-secondary hover:text-foreground"
           >
+            
             <X className="size-4" />
           </button>
         </header>

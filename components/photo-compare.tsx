@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronsLeftRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tr } from '@/lib/i18n'
 
 interface ComparePhoto {
   src: string
@@ -31,6 +32,7 @@ export function PhotoCompare({
         className,
       )}
     >
+      
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={after.src}
@@ -43,6 +45,7 @@ export function PhotoCompare({
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         aria-hidden="true"
       >
+        
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={before.src} alt="" draggable={false} className="size-full object-cover" />
       </div>
@@ -57,13 +60,16 @@ export function PhotoCompare({
         style={{ left: `${position}%` }}
         aria-hidden="true"
       >
+        
         <ChevronsLeftRight className="size-4" />
       </div>
 
       <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-forest/75 px-2.5 py-1 text-[11px] font-medium text-cream backdrop-blur-sm">
+        
         {before.label}
       </span>
       <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-cream/90 px-2.5 py-1 text-[11px] font-medium text-forest backdrop-blur-sm">
+        
         {after.label}
       </span>
 
@@ -73,7 +79,7 @@ export function PhotoCompare({
         max={100}
         value={position}
         onChange={(event) => setPosition(Number(event.target.value))}
-        aria-label={`${before.label} 사진과 ${after.label} 사진 비교`}
+        aria-label={tr("{0} 사진과 {1} 사진 비교", [before.label, after.label])}
         className="peer absolute inset-0 size-full cursor-ew-resize opacity-0"
       />
       <span

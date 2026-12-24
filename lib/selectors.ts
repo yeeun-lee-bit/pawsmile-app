@@ -1,5 +1,6 @@
 import { addDays, dateKey, daysBetweenKeys, parseKey, todayKey } from './dates'
 import type { AppState, BrushLog, Observation, OralPhoto, Pet, Treatment } from './types'
+import { tr } from '@/lib/i18n'
 
 export function getActivePet(state: AppState): Pet | null {
   return state.pets.find((p) => p.id === state.activePetId) ?? state.pets[0] ?? null
@@ -182,7 +183,7 @@ export function trainingDoneIds(state: AppState, petId: string | undefined): Set
 export function photoStreakCaption(scoreStart: number | null, scoreEnd: number | null): string | null {
   if (scoreStart === null || scoreEnd === null) return null
   const delta = scoreEnd - scoreStart
-  if (delta > 0) return `구강 상태 점수가 ${delta}점 좋아졌어요`
-  if (delta < 0) return `구강 상태 점수가 ${Math.abs(delta)}점 낮아졌어요`
-  return '구강 상태 점수가 유지되고 있어요'
+  if (delta > 0) return tr("구강 상태 점수가 {0}점 좋아졌어요", [delta])
+  if (delta < 0) return tr("구강 상태 점수가 {0}점 낮아졌어요", [Math.abs(delta)])
+  return tr("구강 상태 점수가 유지되고 있어요")
 }

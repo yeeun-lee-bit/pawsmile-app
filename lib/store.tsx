@@ -17,6 +17,7 @@ import type {
   AppState,
   BrushLog,
   BrushMethod,
+  HealthEntry,
   Mood,
   NewPetInput,
   Observation,
@@ -27,6 +28,7 @@ import type {
   Treatment,
   TreatmentType,
 } from './types'
+import { tr } from '@/lib/i18n'
 
 function uid(prefix: string): string {
   const random =
@@ -50,11 +52,29 @@ type Action =
   | { type: 'addTreatment'; treatment: Treatment }
   | { type: 'removeTreatment'; treatmentId: string }
   | { type: 'setTrainingStep'; petId: string; stepId: number; done: boolean; date: string }
+  | { type: 'addHealth'; entry: HealthEntry }
+  | { type: 'removeHealth'; entryId: string }
+  | { type: 'setCareCheck'; petId: string; itemId: string; done: boolean; date: string }
   | { type: 'updateSettings'; patch: Partial<Settings> }
   | { type: 'setGuardian'; name: string }
   | { type: 'resetAll' }
   | { type: 'loadDemo' }
   | { type: 'replace'; state: AppState }
+
+/** 이전 버전에서 저장한 데이터에는 새 목록이 없습니다. 기존 값은 그대로 두고 빈 목록만 채웁니다. */
+function normalize(state: AppState): AppState {
+  return { ...state, health: state.health ?? [], careChecks: state.careChecks ?? [] }
+}
+
+/** 가장 최근 날짜의 체중을 프로필에 반영합니다. */
+function withLatestWeight(state: AppState, petId: string): AppState {
+  const latest = state.health
+    .filter((h) => h.petId === petId && h.kind === 'weight')
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
+    .at(-1)
+  if (latest?.value === undefined) return state
+  return { ...state, pets: state.pets.map((p) => (p.id === petId ? { ...p, weightKg: latest.value } : p)) }
+}
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -81,6 +101,8 @@ function reducer(state: AppState, action: Action): AppState {
         observations: state.observations.filter((o) => o.petId !== action.petId),
         treatments: state.treatments.filter((t) => t.petId !== action.petId),
         training: state.training.filter((t) => t.petId !== action.petId),
+        health: state.health.filter((h) => h.petId !== action.petId),
+        careChecks: state.careChecks.filter((c) => c.petId !== action.petId),
       }
     }
 
@@ -118,6 +140,24 @@ function reducer(state: AppState, action: Action): AppState {
         : { ...state, training: rest }
     }
 
+    case 'addHealth': {
+      const next = { ...state, health: [...state.health, action.entry] }
+      return action.entry.kind === 'weight' ? withLatestWeight(next, action.entry.petId) : next
+    }
+
+    case 'removeHealth': {
+      const entry = state.health.find((h) => h.id === action.entryId)
+      const next = { ...state, health: state.health.filter((h) => h.id !== action.entryId) }
+      return entry?.kind === 'weight' ? withLatestWeight(next, entry.petId) : next
+    }
+
+    case 'setCareCheck': {
+      const rest = state.careChecks.filter((c) => !(c.petId === action.petId && c.itemId === action.itemId))
+      return action.done
+        ? { ...state, careChecks: [...rest, { petId: action.petId, itemId: action.itemId, doneAt: action.date }] }
+        : { ...state, careChecks: rest }
+    }
+
     case 'updateSettings':
       return { ...state, settings: { ...state.settings, ...action.patch } }
 
@@ -128,7 +168,7 @@ function reducer(state: AppState, action: Action): AppState {
       return createEmptyState(state.guardianName)
 
     case 'replace':
-      return action.state
+      return normalize(action.state)
 
     case 'loadDemo': {
       const demo = createDemoState()
@@ -175,6 +215,9 @@ export interface AppActions {
   }) => Treatment
   removeTreatment: (treatmentId: string) => void
   setTrainingStep: (petId: string, stepId: number, done: boolean) => void
+  addHealth: (input: Omit<HealthEntry, 'id' | 'createdAt'>) => void
+  removeHealth: (entryId: string) => void
+  setCareCheck: (petId: string, itemId: string, done: boolean) => void
   updateSettings: (patch: Partial<Settings>) => void
   setGuardian: (name: string) => void
   resetAll: () => void
@@ -213,10 +256,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready || demo) return
     if (loadFailed) {
-      toast.error('저장소를 열 수 없어 변경 내용이 저장되지 않아요')
+      toast.error(tr("저장소를 열 수 없어 변경 내용이 저장되지 않아요"))
       return
     }
-    saveState(state).catch(() => toast.error('저장에 실패했어요. 저장 공간을 확인해 주세요.'))
+    saveState(state).catch(() => toast.error(tr("저장에 실패했어요. 저장 공간을 확인해 주세요.")))
   }, [state, ready, demo, loadFailed])
 
   const actions = useMemo<AppActions>(
@@ -305,6 +348,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setTrainingStep: (petId, stepId, done) =>
         dispatch({ type: 'setTrainingStep', petId, stepId, done, date: dateKey(new Date()) }),
+
+      addHealth: (input) =>
+        dispatch({
+          type: 'addHealth',
+          entry: { ...input, memo: input.memo?.trim() || undefined, id: uid('health'), createdAt: new Date().toISOString() },
+        }),
+      removeHealth: (entryId) => dispatch({ type: 'removeHealth', entryId }),
+      setCareCheck: (petId, itemId, done) =>
+        dispatch({ type: 'setCareCheck', petId, itemId, done, date: dateKey(new Date()) }),
 
       updateSettings: (patch) => dispatch({ type: 'updateSettings', patch }),
       setGuardian: (name) => dispatch({ type: 'setGuardian', name }),

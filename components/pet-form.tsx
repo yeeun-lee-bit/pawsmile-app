@@ -10,6 +10,10 @@ import { AVATAR_PRESETS, BREEDS, CONCERNS } from '@/lib/content'
 import { todayKey } from '@/lib/dates'
 import type { NewPetInput, Pet, Sex } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { getLocale, tr } from '@/lib/i18n'
+import { BREED_NAMES } from '@/lib/breeds'
+import { useApp } from '@/lib/store'
+import { getUnits, weightFromKg, weightToKg } from '@/lib/units'
 
 interface PetFormProps {
   mode: 'create' | 'edit'
@@ -36,7 +40,10 @@ export function PetForm({
   const [breed, setBreed] = useState(initial?.breed ?? '')
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '')
   const [sex, setSex] = useState<Sex>(initial?.sex ?? 'female')
-  const [weight, setWeight] = useState(initial?.weightKg ? String(initial.weightKg) : '')
+  const { state } = useApp()
+  const unit = getUnits(state.settings).weight
+  const initialWeight = initial?.weightKg ? String(weightFromKg(initial.weightKg, unit)) : ''
+  const [weight, setWeight] = useState(initialWeight)
   const [concerns, setConcerns] = useState<string[]>(initial?.concerns ?? [])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [fileError, setFileError] = useState('')
@@ -53,38 +60,38 @@ export function PetForm({
     setFileError('')
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setFileError('이미지 파일만 올릴 수 있어요.')
+      setFileError(tr("이미지 파일만 올릴 수 있어요."))
       return
     }
     if (file.size > 15 * 1024 * 1024) {
-      setFileError('15MB 이하의 사진을 선택해 주세요.')
+      setFileError(tr("15MB 이하의 사진을 선택해 주세요."))
       return
     }
     compressImage(file, 640)
       .then(setAvatar)
-      .catch(() => setFileError('사진을 불러오지 못했어요. 다른 사진을 선택해 주세요.'))
+      .catch(() => setFileError(tr("사진을 불러오지 못했어요. 다른 사진을 선택해 주세요.")))
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const next: Record<string, string> = {}
     const trimmedName = name.trim()
-    if (!trimmedName) next.name = '아이의 이름을 입력해 주세요.'
-    else if (trimmedName.length > 12) next.name = '이름은 12자 이내로 적어 주세요.'
+    if (!trimmedName) next.name = tr("아이의 이름을 입력해 주세요.")
+    else if (trimmedName.length > 12) next.name = tr("이름은 12자 이내로 적어 주세요.")
 
-    if (!breed.trim()) next.breed = '견종을 입력하거나 아래에서 선택해 주세요.'
+    if (!breed.trim()) next.breed = tr("견종을 입력하거나 아래에서 선택해 주세요.")
 
-    if (!birthDate) next.birthDate = '생일을 선택해 주세요.'
-    else if (birthDate > todayKey()) next.birthDate = '생일은 오늘 이후일 수 없어요.'
-    else if (birthDate < '1990-01-01') next.birthDate = '생일을 다시 확인해 주세요.'
+    if (!birthDate) next.birthDate = tr("생일을 선택해 주세요.")
+    else if (birthDate > todayKey()) next.birthDate = tr("생일은 오늘 이후일 수 없어요.")
+    else if (birthDate < '1990-01-01') next.birthDate = tr("생일을 다시 확인해 주세요.")
 
     const weightNum = weight.trim() ? Number(weight) : undefined
-    if (weight.trim() && (!Number.isFinite(weightNum) || weightNum! <= 0 || weightNum! > 120)) {
-      next.weight = '0보다 크고 120kg 이하인 숫자를 입력해 주세요.'
+    if (weight.trim() && (!Number.isFinite(weightNum) || weightNum! <= 0 || weightToKg(weightNum!, unit) > 120)) {
+      next.weight = tr("0보다 크고 120kg 이하인 숫자를 입력해 주세요.")
     }
 
     if (showConcerns && concerns.length === 0) {
-      next.concerns = '걱정되는 점을 하나 이상 선택해 주세요.'
+      next.concerns = tr("걱정되는 점을 하나 이상 선택해 주세요.")
     }
 
     setErrors(next)
@@ -101,27 +108,32 @@ export function PetForm({
       sex,
       avatar,
       concerns,
-      weightKg: weightNum,
+      // 값을 바꾸지 않았으면 단위 환산 오차 없이 저장된 kg 값을 그대로 둡니다.
+      weightKg: weight === initialWeight ? initial?.weightKg : weightNum === undefined ? undefined : weightToKg(weightNum, unit),
     })
   }
 
   return (
     <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-5">
+      
       <div>
-        <p className="text-[12.5px] font-semibold text-foreground">프로필 사진</p>
+        
+        <p className="text-[12.5px] font-semibold text-foreground">{tr("프로필 사진")}</p>
         <div className="no-scrollbar mt-2.5 flex items-center gap-2.5 overflow-x-auto pb-1">
+          
           {AVATAR_PRESETS.map((src, i) => (
             <button
               key={src}
               type="button"
               onClick={() => setAvatar(src)}
               aria-pressed={avatar === src}
-              aria-label={`기본 프로필 사진 ${i + 1} 선택`}
+              aria-label={tr("기본 프로필 사진 {0} 선택", [i + 1])}
               className={cn(
                 'size-14 shrink-0 overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-card outline-none transition focus-visible:ring-ring',
                 avatar === src ? 'ring-primary' : 'ring-transparent hover:ring-sage-200',
               )}
             >
+              
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" className="size-full object-cover" />
             </button>
@@ -129,15 +141,16 @@ export function PetForm({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            aria-label="내 사진 올리기"
+            aria-label={tr("내 사진 올리기")}
             className={cn(
               'grid size-14 shrink-0 place-items-center rounded-full border border-dashed bg-card text-muted-foreground transition hover:border-primary hover:text-primary',
               avatar.startsWith('data:') ? 'border-primary text-primary' : 'border-input',
             )}
           >
+            
             {avatar.startsWith('data:') ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatar} alt="업로드한 사진" className="size-full rounded-full object-cover" />
+              <img src={avatar} alt={tr("업로드한 사진")} className="size-full rounded-full object-cover" />
             ) : (
               <ImagePlus className="size-5" />
             )}
@@ -152,34 +165,44 @@ export function PetForm({
         </div>
         {fileError && (
           <p role="alert" className="mt-1 text-[11.5px] font-medium text-clay">
+            
             {fileError}
           </p>
         )}
       </div>
 
-      <Field label="이름" htmlFor="pet-name" required error={errors.name}>
+      <Field label={tr("이름")} htmlFor="pet-name" required error={errors.name}>
+        
         <Input
           id="pet-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="예: 미루"
+          placeholder={tr("예: 미루")}
           maxLength={20}
           autoComplete="off"
           aria-invalid={Boolean(errors.name)}
         />
       </Field>
 
-      <Field label="견종" htmlFor="pet-breed" required error={errors.breed}>
+      <Field label={tr("견종")} htmlFor="pet-breed" required error={errors.breed}>
+        
         <Input
           id="pet-breed"
           value={breed}
           onChange={(event) => setBreed(event.target.value)}
-          placeholder="예: 말티푸"
-          maxLength={24}
+          placeholder={tr("예: 말티푸")}
+          maxLength={40}
           autoComplete="off"
+          list="pet-breed-list"
           aria-invalid={Boolean(errors.breed)}
         />
+        <datalist id="pet-breed-list">
+          {BREED_NAMES.map(([ko, en]) => (
+            <option key={en} value={getLocale() === 'en' ? en : ko} />
+          ))}
+        </datalist>
         <div className="mt-2 flex flex-wrap gap-1.5">
+          
           {BREEDS.map((b) => (
             <button
               key={b}
@@ -193,6 +216,7 @@ export function PetForm({
                   : 'border-border bg-card text-muted-foreground hover:border-sage-300 hover:text-foreground',
               )}
             >
+              
               {b}
             </button>
           ))}
@@ -200,7 +224,9 @@ export function PetForm({
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="생일" htmlFor="pet-birthDate" required error={errors.birthDate}>
+        
+        <Field label={tr("생일")} htmlFor="pet-birthDate" required error={errors.birthDate}>
+          
           <Input
             id="pet-birthDate"
             type="date"
@@ -212,8 +238,10 @@ export function PetForm({
             className="px-3"
           />
         </Field>
-        <Field label="몸무게" htmlFor="pet-weight" error={errors.weight} hint="선택">
+        <Field label={tr("몸무게")} htmlFor="pet-weight" error={errors.weight} hint={tr("선택")}>
+          
           <div className="relative">
+            
             <Input
               id="pet-weight"
               type="number"
@@ -222,32 +250,36 @@ export function PetForm({
               min="0"
               value={weight}
               onChange={(event) => setWeight(event.target.value)}
-              placeholder="4.2"
+              placeholder={unit === 'lb' ? '9.3' : '4.2'}
               aria-invalid={Boolean(errors.weight)}
               className="pr-9"
             />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12.5px] text-muted-foreground">
-              kg
+              
+              {unit}
             </span>
           </div>
         </Field>
       </div>
 
-      <Field label="성별">
+      <Field label={tr("성별")}>
+        
         <Segmented<Sex>
-          ariaLabel="성별 선택"
+          ariaLabel={tr("성별 선택")}
           value={sex}
           onChange={setSex}
           options={[
-            { value: 'female', label: '여아' },
-            { value: 'male', label: '남아' },
+            { value: 'female', label: tr("여아") },
+            { value: 'male', label: tr("남아") },
           ]}
         />
       </Field>
 
       {showConcerns && (
-        <Field label="요즘 걱정되는 점" required error={errors.concerns} hint="맞춤 콘텐츠와 훈련 강도를 정하는 데 사용해요.">
+        <Field label={tr("요즘 걱정되는 점")} required error={errors.concerns} hint={tr("맞춤 콘텐츠와 훈련 강도를 정하는 데 사용해요.")}>
+          
           <div id="pet-concerns" tabIndex={-1} className="grid grid-cols-2 gap-2 outline-none">
+            
             {CONCERNS.map((concern) => (
               <ChipToggle
                 key={concern.id}
@@ -256,6 +288,7 @@ export function PetForm({
                 hint={concern.hint}
                 className="px-3 py-2.5"
               >
+                
                 {concern.label}
               </ChipToggle>
             ))}
@@ -265,7 +298,8 @@ export function PetForm({
 
       {!hideSubmit && (
         <Button type="submit" className="h-12 w-full rounded-full text-[15px] font-semibold">
-          {submitLabel ?? (mode === 'create' ? '등록하기' : '저장하기')}
+          
+          {submitLabel ?? (mode === 'create' ? tr("등록하기") : tr("저장하기"))}
         </Button>
       )}
     </form>

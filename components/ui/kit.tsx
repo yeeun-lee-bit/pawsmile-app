@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch'
 import { cn } from '@/lib/utils'
 import type { Pet } from '@/lib/types'
+import { tr } from '@/lib/i18n'
 
 export function ScreenHeader({
   title,
@@ -27,16 +28,19 @@ export function ScreenHeader({
         className,
       )}
     >
+      
       {backHref && (
         <Link
           href={backHref}
-          aria-label="뒤로 가기"
+          aria-label={tr("뒤로 가기")}
           className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted active:scale-95"
         >
+          
           <ArrowLeft className="size-[18px]" />
         </Link>
       )}
       <div className="min-w-0 flex-1">
+        
         {eyebrow && (
           <p className="text-[10px] font-semibold tracking-[0.22em] text-sage-500">{eyebrow}</p>
         )}
@@ -62,11 +66,14 @@ export function SectionTitle({
 }) {
   return (
     <div className={cn('mb-3 flex items-end justify-between gap-3', className)}>
+      
       <div className="min-w-0">
+        
         {eyebrow && (
           <p className="text-[10px] font-semibold tracking-[0.2em] text-sage-500">{eyebrow}</p>
         )}
         <h2 className="mt-0.5 text-[16px] font-bold leading-snug tracking-tight text-foreground">
+          
           {title}
         </h2>
       </div>
@@ -75,6 +82,7 @@ export function SectionTitle({
           href={actionHref}
           className="inline-flex shrink-0 items-center gap-0.5 rounded-lg py-1 text-[12.5px] font-semibold text-primary transition hover:text-sage-700"
         >
+          
           {actionLabel}
           <ChevronRight className="size-3.5" />
         </Link>
@@ -108,8 +116,9 @@ export function PetAvatar({
         className,
       )}
     >
+      
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={pet.avatar} alt={`${pet.name} 사진`} className="size-full object-cover" />
+      <img src={pet.avatar} alt={tr("{0} 사진", [pet.name])} className="size-full object-cover" />
     </span>
   )
 }
@@ -134,12 +143,15 @@ export function EmptyState({
         className,
       )}
     >
+      
       <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-primary">
+        
         <Icon className="size-5" />
       </span>
       <p className="mt-4 text-[15px] font-bold tracking-tight text-foreground">{title}</p>
       {description && (
         <p className="mt-1.5 max-w-[17rem] text-[13px] leading-relaxed text-muted-foreground">
+          
           {description}
         </p>
       )}
@@ -167,10 +179,13 @@ export function Field({
 }) {
   return (
     <div className={cn('space-y-1.5', className)}>
+      
       <label htmlFor={htmlFor} className="flex items-center gap-1 text-[12.5px] font-semibold text-foreground">
+        
         {label}
         {required && (
           <span className="text-clay" aria-hidden="true">
+            
             *
           </span>
         )}
@@ -179,6 +194,7 @@ export function Field({
       {hint && !error && <p className="text-[11.5px] leading-relaxed text-muted-foreground">{hint}</p>}
       {error && (
         <p role="alert" className="text-[11.5px] font-medium text-clay">
+          
           {error}
         </p>
       )}
@@ -207,6 +223,7 @@ export function Segmented<T extends string>({
       aria-label={ariaLabel}
       className={cn('flex rounded-full bg-muted p-1', className)}
     >
+      
       {options.map((opt) => {
         const active = opt.value === value
         const Icon = opt.icon
@@ -222,6 +239,7 @@ export function Segmented<T extends string>({
               active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
             )}
           >
+            
             {Icon && <Icon className="size-4" />}
             {opt.label}
           </button>
@@ -257,9 +275,11 @@ export function ChipToggle({
         className,
       )}
     >
+      
       <span className="block text-[13.5px] font-semibold leading-snug">{children}</span>
       {hint && (
         <span className={cn('mt-0.5 block text-[11.5px] leading-snug', selected ? 'text-sage-700' : 'text-muted-foreground')}>
+          
           {hint}
         </span>
       )}
@@ -286,6 +306,7 @@ export function Toggle({
       aria-label={label}
       className="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-transparent bg-input p-0.5 outline-none transition-colors data-checked:bg-primary focus-visible:ring-3 focus-visible:ring-ring/30"
     >
+      
       <SwitchPrimitive.Thumb className="block size-6 rounded-full bg-cream shadow-[0_1px_3px_rgba(31,38,32,0.3)] transition-transform data-checked:translate-x-5 data-unchecked:translate-x-0" />
     </SwitchPrimitive.Root>
   )
@@ -306,12 +327,16 @@ export function StatTile({
 }) {
   return (
     <div className={cn('rounded-[1.4rem] border border-border/80 bg-card p-4', className)}>
+      
       <div className="flex items-center gap-1.5 text-muted-foreground">
+        
         {Icon && <Icon className="size-3.5" />}
         <span className="text-[11.5px] font-medium">{label}</span>
       </div>
       <p className="mt-2 flex items-baseline gap-1">
+        
         <span className="font-serif text-[30px] leading-none tracking-tight text-foreground tabular-nums">
+          
           {value}
         </span>
         {unit && <span className="text-[12px] font-medium text-muted-foreground">{unit}</span>}
@@ -320,12 +345,13 @@ export function StatTile({
   )
 }
 
-export function BackChip({ href, label = '뒤로' }: { href: string; label?: string }) {
+export function BackChip({ href, label = tr("뒤로") }: { href: string; label?: string }) {
   return (
     <Link
       href={href}
       className="inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-3 py-1.5 text-[12px] font-semibold text-foreground backdrop-blur transition hover:bg-card"
     >
+      
       <ArrowLeft className="size-3.5" />
       {label}
     </Link>
