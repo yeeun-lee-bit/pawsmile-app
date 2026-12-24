@@ -1,0 +1,273 @@
+'use client'
+
+import { compressImage } from '@/lib/image'
+import { useRef, useState } from 'react'
+import { ImagePlus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { ChipToggle, Field, Segmented } from '@/components/ui/kit'
+import { AVATAR_PRESETS, BREEDS, CONCERNS } from '@/lib/content'
+import { todayKey } from '@/lib/dates'
+import type { NewPetInput, Pet, Sex } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+interface PetFormProps {
+  mode: 'create' | 'edit'
+  initial?: Partial<Pet>
+  formId?: string
+  submitLabel?: string
+  showConcerns?: boolean
+  hideSubmit?: boolean
+  onSubmit: (input: NewPetInput) => void
+}
+
+export function PetForm({
+  mode,
+  initial,
+  formId,
+  submitLabel,
+  showConcerns = true,
+  hideSubmit = false,
+  onSubmit,
+}: PetFormProps) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [avatar, setAvatar] = useState(initial?.avatar ?? AVATAR_PRESETS[0])
+  const [name, setName] = useState(initial?.name ?? '')
+  const [breed, setBreed] = useState(initial?.breed ?? '')
+  const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '')
+  const [sex, setSex] = useState<Sex>(initial?.sex ?? 'female')
+  const [weight, setWeight] = useState(initial?.weightKg ? String(initial.weightKg) : '')
+  const [concerns, setConcerns] = useState<string[]>(initial?.concerns ?? [])
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [fileError, setFileError] = useState('')
+
+  const toggleConcern = (id: string) => {
+    setConcerns((prev) => {
+      if (prev.includes(id)) return prev.filter((c) => c !== id)
+      if (id === 'new') return ['new']
+      return [...prev.filter((c) => c !== 'new'), id]
+    })
+  }
+
+  const handleFile = (file: File | undefined) => {
+    setFileError('')
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setFileError('이미지 파일만 올릴 수 있어요.')
+      return
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setFileError('15MB 이하의 사진을 선택해 주세요.')
+      return
+    }
+    compressImage(file, 640)
+      .then(setAvatar)
+      .catch(() => setFileError('사진을 불러오지 못했어요. 다른 사진을 선택해 주세요.'))
+  }
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const next: Record<string, string> = {}
+    const trimmedName = name.trim()
+    if (!trimmedName) next.name = '아이의 이름을 입력해 주세요.'
+    else if (trimmedName.length > 12) next.name = '이름은 12자 이내로 적어 주세요.'
+
+    if (!breed.trim()) next.breed = '견종을 입력하거나 아래에서 선택해 주세요.'
+
+    if (!birthDate) next.birthDate = '생일을 선택해 주세요.'
+    else if (birthDate > todayKey()) next.birthDate = '생일은 오늘 이후일 수 없어요.'
+    else if (birthDate < '1990-01-01') next.birthDate = '생일을 다시 확인해 주세요.'
+
+    const weightNum = weight.trim() ? Number(weight) : undefined
+    if (weight.trim() && (!Number.isFinite(weightNum) || weightNum! <= 0 || weightNum! > 120)) {
+      next.weight = '0보다 크고 120kg 이하인 숫자를 입력해 주세요.'
+    }
+
+    if (showConcerns && concerns.length === 0) {
+      next.concerns = '걱정되는 점을 하나 이상 선택해 주세요.'
+    }
+
+    setErrors(next)
+    const firstError = Object.keys(next)[0]
+    if (firstError) {
+      document.getElementById(`pet-${firstError}`)?.focus()
+      return
+    }
+
+    onSubmit({
+      name: trimmedName,
+      breed: breed.trim(),
+      birthDate,
+      sex,
+      avatar,
+      concerns,
+      weightKg: weightNum,
+    })
+  }
+
+  return (
+    <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div>
+        <p className="text-[12.5px] font-semibold text-foreground">프로필 사진</p>
+        <div className="no-scrollbar mt-2.5 flex items-center gap-2.5 overflow-x-auto pb-1">
+          {AVATAR_PRESETS.map((src, i) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => setAvatar(src)}
+              aria-pressed={avatar === src}
+              aria-label={`기본 프로필 사진 ${i + 1} 선택`}
+              className={cn(
+                'size-14 shrink-0 overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-card outline-none transition focus-visible:ring-ring',
+                avatar === src ? 'ring-primary' : 'ring-transparent hover:ring-sage-200',
+              )}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="size-full object-cover" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            aria-label="내 사진 올리기"
+            className={cn(
+              'grid size-14 shrink-0 place-items-center rounded-full border border-dashed bg-card text-muted-foreground transition hover:border-primary hover:text-primary',
+              avatar.startsWith('data:') ? 'border-primary text-primary' : 'border-input',
+            )}
+          >
+            {avatar.startsWith('data:') ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar} alt="업로드한 사진" className="size-full rounded-full object-cover" />
+            ) : (
+              <ImagePlus className="size-5" />
+            )}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => handleFile(event.target.files?.[0])}
+          />
+        </div>
+        {fileError && (
+          <p role="alert" className="mt-1 text-[11.5px] font-medium text-clay">
+            {fileError}
+          </p>
+        )}
+      </div>
+
+      <Field label="이름" htmlFor="pet-name" required error={errors.name}>
+        <Input
+          id="pet-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="예: 미루"
+          maxLength={20}
+          autoComplete="off"
+          aria-invalid={Boolean(errors.name)}
+        />
+      </Field>
+
+      <Field label="견종" htmlFor="pet-breed" required error={errors.breed}>
+        <Input
+          id="pet-breed"
+          value={breed}
+          onChange={(event) => setBreed(event.target.value)}
+          placeholder="예: 말티푸"
+          maxLength={24}
+          autoComplete="off"
+          aria-invalid={Boolean(errors.breed)}
+        />
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {BREEDS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => setBreed(b)}
+              aria-pressed={breed === b}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-[12px] font-medium transition',
+                breed === b
+                  ? 'border-primary bg-secondary text-secondary-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:border-sage-300 hover:text-foreground',
+              )}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="생일" htmlFor="pet-birthDate" required error={errors.birthDate}>
+          <Input
+            id="pet-birthDate"
+            type="date"
+            value={birthDate}
+            max={todayKey()}
+            min="1990-01-01"
+            onChange={(event) => setBirthDate(event.target.value)}
+            aria-invalid={Boolean(errors.birthDate)}
+            className="px-3"
+          />
+        </Field>
+        <Field label="몸무게" htmlFor="pet-weight" error={errors.weight} hint="선택">
+          <div className="relative">
+            <Input
+              id="pet-weight"
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min="0"
+              value={weight}
+              onChange={(event) => setWeight(event.target.value)}
+              placeholder="4.2"
+              aria-invalid={Boolean(errors.weight)}
+              className="pr-9"
+            />
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12.5px] text-muted-foreground">
+              kg
+            </span>
+          </div>
+        </Field>
+      </div>
+
+      <Field label="성별">
+        <Segmented<Sex>
+          ariaLabel="성별 선택"
+          value={sex}
+          onChange={setSex}
+          options={[
+            { value: 'female', label: '여아' },
+            { value: 'male', label: '남아' },
+          ]}
+        />
+      </Field>
+
+      {showConcerns && (
+        <Field label="요즘 걱정되는 점" required error={errors.concerns} hint="맞춤 콘텐츠와 훈련 강도를 정하는 데 사용해요.">
+          <div id="pet-concerns" tabIndex={-1} className="grid grid-cols-2 gap-2 outline-none">
+            {CONCERNS.map((concern) => (
+              <ChipToggle
+                key={concern.id}
+                selected={concerns.includes(concern.id)}
+                onClick={() => toggleConcern(concern.id)}
+                hint={concern.hint}
+                className="px-3 py-2.5"
+              >
+                {concern.label}
+              </ChipToggle>
+            ))}
+          </div>
+        </Field>
+      )}
+
+      {!hideSubmit && (
+        <Button type="submit" className="h-12 w-full rounded-full text-[15px] font-semibold">
+          {submitLabel ?? (mode === 'create' ? '등록하기' : '저장하기')}
+        </Button>
+      )}
+    </form>
+  )
+}

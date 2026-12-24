@@ -1,0 +1,301 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-noto-kr: 'Noto Sans KR Variable';
+  --font-fraunces: 'Fraunces Variable';
+}
+
+@theme inline {
+  --font-sans: var(--font-noto-kr), 'Pretendard', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), var(--font-noto-kr), Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-forest: var(--forest);
+  --color-forest-soft: var(--forest-soft);
+  --color-cream: var(--cream);
+  --color-cream-dim: var(--cream-dim);
+  --color-shell: var(--shell);
+  --color-sage-50: var(--sage-50);
+  --color-sage-100: var(--sage-100);
+  --color-sage-200: var(--sage-200);
+  --color-sage-300: var(--sage-300);
+  --color-sage-400: var(--sage-400);
+  --color-sage-500: var(--sage-500);
+  --color-sage-600: var(--sage-600);
+  --color-sage-700: var(--sage-700);
+  --color-sage-800: var(--sage-800);
+  --color-apricot: var(--apricot);
+  --color-apricot-soft: var(--apricot-soft);
+  --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #f4f1e9;
+  --foreground: #1f2620;
+  --card: #fcfaf5;
+  --card-foreground: #1f2620;
+  --popover: #fcfaf5;
+  --popover-foreground: #1f2620;
+  --primary: #46654c;
+  --primary-foreground: #f8f6ee;
+  --secondary: #e6ecde;
+  --secondary-foreground: #293d2f;
+  --muted: #ece7db;
+  --muted-foreground: #697166;
+  --accent: #ecdcc9;
+  --accent-foreground: #5a3a22;
+  --destructive: #ac4a35;
+  --border: #e2ddcf;
+  --input: #d9d3c3;
+  --ring: #46654c;
+
+  --forest: #1d3125;
+  --forest-soft: #2b4334;
+  --cream: #f6f3e9;
+  --cream-dim: #cfd3c2;
+  --shell: #dbe0d2;
+  --sage-50: #f0f4ec;
+  --sage-100: #e4ecdd;
+  --sage-200: #cddec4;
+  --sage-300: #abc2a0;
+  --sage-400: #829f7c;
+  --sage-500: #5d7f61;
+  --sage-600: #46654c;
+  --sage-700: #344b3b;
+  --sage-800: #25382b;
+  --apricot: #d79c6e;
+  --apricot-soft: #f3e4d4;
+  --clay: #b1593b;
+  --clay-soft: #f2ddd3;
+
+  --chart-1: #46654c;
+  --chart-2: #829f7c;
+  --chart-3: #d79c6e;
+  --chart-4: #b1593b;
+  --chart-5: #25382b;
+
+  --radius: 1.1rem;
+
+  --sidebar: #fcfaf5;
+  --sidebar-foreground: #1f2620;
+  --sidebar-primary: #46654c;
+  --sidebar-primary-foreground: #f8f6ee;
+  --sidebar-accent: #e6ecde;
+  --sidebar-accent-foreground: #293d2f;
+  --sidebar-border: #e2ddcf;
+  --sidebar-ring: #46654c;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--sage-200);
+    color: var(--forest);
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input[type='time']::-webkit-calendar-picker-indicator,
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.45;
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-top {
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+
+  .text-shadow-soft {
+    text-shadow: 0 1px 18px rgb(29 49 37 / 0.35);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.anim-rise {
+  animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.anim-fade {
+  animation: fade 0.35s ease both;
+}
+
+.anim-breathe {
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+.anim-flash {
+  animation: flash 0.45s ease-out both;
+}
+
+.anim-sheen {
+  animation: sheen 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-fade,
+  .anim-breathe,
+  .anim-flash,
+  .anim-sheen {
+    animation: none;
+  }
+}
+
+/* iOS Safari: 16px 미만 입력칸은 포커스 때 화면이 확대되고, 날짜·시간 입력은 폭이 무너집니다. */
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  input[type='date'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-fade,
+  .anim-breathe,
+  .anim-sheen {
+    animation: none;
+  }
+}
