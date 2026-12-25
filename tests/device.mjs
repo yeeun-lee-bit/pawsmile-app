@@ -45,8 +45,19 @@ function node(xml, pattern) {
     if (x2 > x1 && y2 > y1) return { x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 }
   }
 }
-async function tapUi(pattern, ms = 20_000) {
-  const spot = await until(() => node(ui(), pattern), ms)
+let notResponding = 0
+async function tapUi(pattern, ms = 60_000) {
+  const spot = await until(() => {
+    const xml = ui()
+    if (/isn't responding/.test(xml)) {
+      notResponding += 1
+      console.log('응답 지연 창:', adb('logcat', '-d').split('\n').filter((l) => /ANR in|Reason:|Load:|% (TOTAL|[0-9]+\/)/.test(l)).slice(-14).join('\n'))
+      const wait = node(xml, /text="Wait"/)
+      if (wait) sh(`input tap ${wait.x} ${wait.y}`)
+      return undefined
+    }
+    return node(xml, pattern)
+  }, ms)
   if (!spot) throw new Error(`화면에서 찾지 못함: ${pattern}`)
   sh(`input tap ${spot.x} ${spot.y}`)
 }
@@ -188,7 +199,10 @@ await step('업데이트', async () => {
   before = await readDb(page)
   sh(`am force-stop ${PKG}`); adb('install', '-r', upgradeApk)
   const code = sh(`dumpsys package ${PKG} | grep -m1 versionCode`).trim()
-  page = await open()
+  await sleep(5000)
+  // 덮어 설치 직후에는 이전 버전의 연결이 잠시 남아 있을 수 있어 새 화면에 연결될 때까지 다시 시도한다.
+  page = await until(() => restart(), 120_000, 3000)
+  if (!page) throw new Error('업데이트한 앱의 화면에 연결하지 못함')
   check('버전 1 → 2 덮어 설치 후 모든 데이터 동일', JSON.stringify(await readDb(page)) === JSON.stringify(before) && code.includes('versionCode=2'), code)
   check('업데이트 후 화면에도 표시', await page.getByText('오늘의 양치를 마쳤어요').isVisible())
 })
@@ -220,6 +234,9 @@ await step('출시 빌드', async () => {
   const n = (sh('dumpsys alarm').match(new RegExp(`Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length
   check('출시 빌드에서도 알림 플러그인 동작', n > 0, `예약 ${n}개`); shot('09-release-settings')
   check('출시 앱 비정상 종료 없음', crashes().length === 0)
+})
+await step('응답 지연', async () => {
+  check('응답 지연(ANR) 창 없음', notResponding === 0, `${notResponding}회`)
 })
 
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2))
