@@ -34,7 +34,7 @@ export default function HomePage() {
         <Link
           href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : '/ourhome'}
           aria-label={activePet ? `${petName} 프로필 수정` : '우리집으로 이동'}
-          className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5 shadow-[0_2px_10px_rgba(36,55,44,0.04)]"
+          className="pressable inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5 shadow-[0_2px_10px_rgba(36,55,44,0.04)]"
         >
           {activePet ? (
             <PetAvatar pet={activePet} size="sm" decorative />
@@ -43,7 +43,7 @@ export default function HomePage() {
               <PawPrint className="h-5 w-5" aria-hidden="true" />
             </span>
           )}
-          <span className="max-w-[86px] truncate text-[13px] font-semibold text-foreground">
+          <span className="min-w-0 max-w-[86px] truncate text-[13px] font-semibold text-foreground">
             {petName ?? '우리집'}
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />

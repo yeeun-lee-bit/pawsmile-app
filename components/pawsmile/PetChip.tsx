@@ -13,12 +13,12 @@ export function PetChip({ className }: { className?: string }) {
       href="/ourhome"
       aria-label={activePet ? `${label} 프로필 보기` : '우리집으로 이동'}
       className={cn(
-        'pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5',
+        'pressable inline-flex min-h-11 min-w-0 max-w-full shrink items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5',
         className,
       )}
     >
       <PetAvatar pet={activePet} size="xs" decorative />
-      <span className="max-w-[96px] truncate text-[12px] font-semibold text-foreground">{label}</span>
+      <span className="min-w-0 max-w-[96px] truncate text-[12px] font-semibold text-foreground">{label}</span>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
     </Link>
   )

@@ -100,6 +100,7 @@ jobs:
           rm -rf app/build/outputs/apk/release app/build/outputs/bundle/release
           ./gradlew --no-daemon assembleDebug -Ppawsmile.versionCode=2
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/debug-v2.apk"
+          bash ../tests/ime/build.sh "$RUNNER_TEMP/apk/test-ime.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: internal-device-test-files
@@ -171,10 +172,16 @@ jobs:
       matrix:
         include:
           - api: 36
-            script: node tests/device.mjs apk/pawsmile-debug.apk apk/debug-v2.apk apk/release-throwaway.apk
+            target: google_apis
+            script: node tests/device.mjs apk/pawsmile-debug.apk apk/debug-v2.apk apk/release-throwaway.apk apk/test-ime.apk
           # 오래된 WebView. 최신 CSS를 모르는 기기에서 탭바·스위치가 어긋나지 않는지 본다.
           - api: 33
+            target: default
             script: node tests/device-legacy.mjs apk/pawsmile-debug.apk
+          # 지원 범위보다 오래된 WebView. 빈 화면 대신 업데이트 안내가 나와야 한다.
+          - api: 30
+            target: google_apis
+            script: node tests/device-oldest.mjs apk/pawsmile-debug.apk
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -199,7 +206,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
           disable-animations: true

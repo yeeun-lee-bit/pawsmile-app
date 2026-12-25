@@ -39,7 +39,7 @@ export function ArticleClient({ slug }: { slug: string }) {
 
   return (
     <article className="screen-enter pb-[max(env(safe-area-inset-bottom),2rem)]">
-      <PageHeader title={category.label} backHref="/health" />
+      <PageHeader title={category.label} backHref="/health" className="mx-0" />
 
       <div className="mt-4 px-5">
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">
@@ -106,7 +106,7 @@ export function ArticleClient({ slug }: { slug: string }) {
                   href={source.url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="flex min-h-11 items-center text-[13px] leading-snug text-primary underline underline-offset-2"
+                  className="flex min-h-11 items-center text-[13px] leading-snug text-primary underline [overflow-wrap:anywhere] underline-offset-2"
                 >
                   {source.label}
                 </a>

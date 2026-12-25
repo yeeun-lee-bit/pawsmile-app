@@ -8,10 +8,10 @@
 | 버전 | 확정 1.0.0 (버전 코드 1) | `android/gradle.properties` |
 | 운영자 | 확정 LY STUDIO | `lib/pawsmile/appInfo.ts` |
 | 문의 이메일 | 확정 yy24030839@gmail.com | `lib/pawsmile/appInfo.ts` |
-| 처리방침 시행일 | **미정.** 비어 있는 동안 앱에 표시하지 않음 | `lib/pawsmile/appInfo.ts`의 `POLICY_DATE` |
+| 처리방침 시행일 | 'Google Play에 처음 배포한 날(비공개 테스트 포함)'로 표시. 날짜가 정해지면 교체 | `lib/pawsmile/appInfo.ts`의 `POLICY_DATE` |
 | 서명 키 | **없음** | 3절 |
 
-시행일을 정하면 `POLICY_DATE`에 넣고 `node scripts/privacy.mjs`를 실행합니다. 앱과 `store/privacy-policy.html`에 함께 들어갑니다.
+날짜를 정하면 `POLICY_DATE`에 넣고 `node scripts/privacy.mjs`를 실행합니다. 앱과 `store/privacy-policy.html`에 함께 들어갑니다.
 
 ## 2. GitHub에서 빌드
 
@@ -61,11 +61,8 @@ macOS용 스크립트는 Linux에서 시험용 키로 확인했습니다. Window
 ## 5. Google Play
 
 0. [Play Console](https://play.google.com/console/signup)에서 개발자 계정을 만듭니다. 등록비 25달러(1회), 신분 확인, 실제 Android 휴대폰 확인이 필요합니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/6112435))
-1. 처리방침을 누구나 볼 수 있는 주소에 게시합니다.
-   - GitHub > **New repository** > 이름 `pawsmile-privacy`, **Public** > Create
-   - **Add file > Upload files**로 `store/privacy-policy.html`을 **`index.html`로 이름을 바꿔** 올리기
-   - **Settings > Pages > Branch: main > Save**
-   - 몇 분 뒤 `https://yeeun-lee-bit.github.io/pawsmile-privacy/`를 로그아웃한 브라우저에서 열어 확인
+1. 앱 전용 처리방침·약관을 공식 웹에 게시합니다. `pawsmile-web`에 `/app-privacy/`, `/app-terms/` 페이지를 더하고 배포한 뒤, 로그아웃한 브라우저에서 열어 확인합니다. 열리면 `lib/pawsmile/appInfo.ts`의 `POLICY_PAGES_LIVE`를 `true`로 바꿔 앱에도 링크를 표시합니다.
+   - 웹에 올리기 어려우면 `store/privacy-policy.html`을 GitHub Pages 같은 공개 주소에 올려도 됩니다.
 2. Play Console에서 앱을 만들고 `store/listing.md`의 문구와 `store/play-icon-512.png`를 사용합니다.
 3. 데이터 보안·콘텐츠 등급·타겟층 설문을 작성합니다. 답변 초안은 `store/listing.md`에 있습니다.
 4. 내부 테스트로 AAB를 올려 확인한 뒤 비공개 테스트를 시작합니다.

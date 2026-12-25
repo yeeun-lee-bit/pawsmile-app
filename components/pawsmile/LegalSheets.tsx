@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { APP_VERSION, CONTACT_EMAIL, OPERATOR_NAME, POLICY_DATE } from '@/lib/pawsmile/appInfo'
+import { APP_VERSION, CONTACT_EMAIL, OPERATOR_NAME, POLICY_DATE, POLICY_PAGES_LIVE, PRIVACY_URL, TERMS_URL } from '@/lib/pawsmile/appInfo'
 import { BrandMark, Wordmark } from './Brand'
 import { Sheet } from './Sheet'
 
@@ -111,7 +111,7 @@ export function LegalSheets({ which, onClose }: { which: LegalKey; onClose: () =
               <dd className="font-medium text-foreground">없음</dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="text-muted-foreground">광고・결제</dt>
+              <dt className="text-muted-foreground">광고·결제</dt>
               <dd className="font-medium text-foreground">없음</dd>
             </div>
           </dl>
@@ -131,6 +131,16 @@ export function LegalSheets({ which, onClose }: { which: LegalKey; onClose: () =
               </p>
             </section>
           ))}
+          {POLICY_PAGES_LIVE ? (
+            <a
+              href={which === 'terms' ? TERMS_URL : PRIVACY_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="pressable inline-flex min-h-11 items-center text-[14px] font-semibold text-primary underline underline-offset-4"
+            >
+              웹에서 전체 내용 보기
+            </a>
+          ) : null}
           {footer ? (
             <p className="border-t border-line/80 pt-4 text-[12px] leading-relaxed text-muted-foreground">{footer}</p>
           ) : null}

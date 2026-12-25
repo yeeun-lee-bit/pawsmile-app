@@ -1,7 +1,7 @@
 // 사용법: pnpm build:app && pnpm test:e2e   (QUICK=1 이면 실제 2분 타이머 시험은 생략)
 // 앱 빌드(out/)를 Android 휴대폰 크기의 Chrome에서 실제로 조작한다.
 import { chromium } from 'playwright-core'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { serve } from './serve.mjs'
 
 const OUT = 'test-results'
@@ -716,6 +716,36 @@ await section('사진 품질·습관 안내', async () => {
   }
   await context.close()
 })
+await section('오류 화면·한국어', async () => {
+  const { page, context } = await open({ seed: LEGACY }); const before = problems.length
+  await page.evaluate(() => { window.__m = Date.prototype.getDay; Date.prototype.getDay = () => { throw new Error('시험용 오류') } })
+  await nav(page, '기록'); await page.getByText('화면을 여는 중 문제가 생겼어요').waitFor(); await page.screenshot({ path: `${OUT}/error.png` })
+  check('화면 오류: 안내와 다시 시도·홈 단추', (await page.getByRole('button', { name: '홈으로 가기' }).isVisible()))
+  await page.evaluate(() => { Date.prototype.getDay = window.__m }); await page.getByRole('button', { name: '다시 시도' }).tap()
+  await page.getByText('화면을 여는 중 문제가 생겼어요').waitFor({ state: 'detached' }); check('다시 시도하면 화면이 돌아오고 기록 유지', (await readDb(page)).pets.length === 2)
+  await page.goto(`${url}/404.html`); await page.getByText('페이지를 찾을 수 없어요').waitFor(); await page.screenshot({ path: `${OUT}/not-found.png` })
+  await page.getByRole('link', { name: '홈으로 가기' }).tap(); await page.getByText('보리의 오늘도 함께해요.').waitFor(); check('없는 주소: 안내 화면에서 홈으로 복귀', true)
+  problems.splice(before)
+  await visitPath(page, '/nearby'); check('검색어 조사: 병원 → 을', /병원’을|과’를/.test(await page.locator('main').innerText()), (await page.locator('main').innerText()).match(/‘[^’]*’./)?.[0])
+  await context.close()
+  const blocked = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }); const stuck = await blocked.newPage()
+  await stuck.addInitScript(() => { IDBFactory.prototype.open = () => ({}) }); await stuck.goto(url)
+  await stuck.getByRole('button', { name: '다시 시도' }).waitFor({ timeout: 20_000 }); check('저장소가 응답하지 않으면 10초 뒤 안내(무한 로딩 방지)', true); await blocked.close()
+})
+await section('글자 200%', async () => {
+  const { page, context } = await open({ seed: LEGACY }); const bad = []
+  for (const path of ['/', '/record', '/check', '/health', '/ourhome', '/settings', '/brush', '/report', '/nearby', '/consult', '/health/program', '/pets/new', '/health/why-tartar-forms']) {
+    await visitPath(page, path); await page.waitForTimeout(300)
+    const over = await page.evaluate(() => { const all = [...document.body.querySelectorAll('*')]; const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize)); all.forEach((el, i) => { if (el.style) el.style.fontSize = `${sizes[i] * 2}px` })
+      const links = [...document.querySelectorAll('nav[aria-label="주요 메뉴"] a')].map((a) => a.getBoundingClientRect())
+      const wide = all.filter((el) => { const b = el.getBoundingClientRect(); if (!b.width || b.right <= 360.5) return false; for (let p = el.parentElement; p; p = p.parentElement) if (/hidden|clip|auto|scroll/.test(getComputedStyle(p).overflowX)) return false; return true }); const squeezed = all.filter((el) => el.children.length === 0 && el.textContent.trim().length > 3 && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().width < 40 && el.getBoundingClientRect().height > 100)
+      return { over: Math.max(document.documentElement.scrollWidth, innerWidth) - 360, nav: links.every((b) => b.left >= -0.5 && b.right <= 360.5), wide: wide.filter((el) => { for (let p = el; p; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return false; return true }).slice(0, 5).map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}:${el.textContent.slice(0, 12)}`), squeezed: squeezed.map((el) => el.textContent.slice(0, 12)) } })
+    await page.screenshot({ path: `${OUT}/large-${path.replaceAll('/', '_')}.png` })
+    if (over.over > 0 || !over.nav || over.squeezed.length) bad.push(`${path} ${JSON.stringify(over)}`)
+    await page.goto(url); await page.getByText('보리의 오늘도 함께해요.').waitFor()
+  }
+  check('글자를 200%로 키워도 13개 화면이 옆으로 넘치지 않음 (글자 크기만 2배로 한 재현)', bad.length === 0, bad.join(' / ')); await context.close()
+})
 await section('저장 실패 안내', async () => {
   const { page, context } = await open({ seed: LEGACY })
   await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } })
@@ -798,12 +828,13 @@ await section('모바일 화면', async () => {
     const wide = [], tiny = new Set(), bars = []
     const visit = async (name) => {
       await page.waitForTimeout(500)
-      const bar = await page.evaluate(() => { const n = document.querySelector('nav[aria-label="주요 메뉴"]'); if (!n) return null; const out = [n, ...n.querySelectorAll('a')].map((el) => el.getBoundingClientRect()); return { ok: out.every((b) => b.left >= -0.5 && b.right <= innerWidth + 0.5 && b.width > 40) && Math.abs(out[0].left + out[0].right - innerWidth) < 1, tabs: out.length - 1 } })
+      const bar = await page.evaluate((innerWidth) => { const n = document.querySelector('nav[aria-label="주요 메뉴"]'); if (!n) return null; const out = [n, ...n.querySelectorAll('a')].map((el) => el.getBoundingClientRect()); return { ok: out.every((b) => b.left >= -0.5 && b.right <= innerWidth + 0.5 && b.width > 40) && Math.abs(out[0].left + out[0].right - innerWidth) < 1, tabs: out.length - 1 } }, width)
       if (bar) bars.push([name, bar.ok && bar.tabs === 5])
-      const report = await page.evaluate(() => ({
-        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      const report = await page.evaluate((width) => ({
+        // 모바일 모드에서는 넘친 만큼 innerWidth도 늘어나므로 실제 기기 너비와 비교한다.
+        over: Math.max(document.documentElement.scrollWidth, innerWidth) - width,
         small: [...document.querySelectorAll('button,a[href],input:not([type=file]),select,[role=switch]')].filter((el) => el.checkVisibility() && getComputedStyle(el, '::before').content !== '""' && !el.closest('.sr-only') && !el.className.includes?.('sr-only')).map((el) => [el.getAttribute('aria-label') || el.innerText.slice(0, 14).trim() || el.id, el.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.height < 36 || r.width < 31)).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`),
-      }))
+      }), width)
       if (report.over > 0) wide.push(`${name}+${report.over}`)
       report.small.forEach((item) => tiny.add(`${name}: ${item}`))
       if (width === 360) await page.screenshot({ path: `${OUT}/screen-${name}.png` })
@@ -829,8 +860,11 @@ await section('모바일 화면', async () => {
     await page.getByRole('link', { name: '설정', exact: true }).tap(); await at(page, '/settings'); await visit('settings'); await page.goBack(); await at(page, '/ourhome')
     await page.getByRole('link', { name: '보리 정보 수정' }).tap(); await at(page, '/pets/edit'); await visit('pet-edit'); await page.goBack(); await at(page, '/ourhome')
     await nav(page, '홈'); await at(page, '/'); await page.getByRole('link', { name: '양치 시작하기' }).tap(); await at(page, '/brush'); await visit('brush')
+    const slugs = readdirSync('out/health', { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== 'program').map((d) => d.name)
+    for (const slug of slugs) { await visitPath(page, `/health/${slug}`); await visit(`article-${slug}`) }
+    if (slugs.length !== 15) wide.push(`건강 글 ${slugs.length}편`)
     check(`${width}px: 탭바 5개 메뉴가 모두 화면 안, 가운데 정렬`, bars.length >= 5 && bars.every(([, ok]) => ok), `${bars.length}개 화면`)
-    check(`${width}px: 15개 화면에서 가로 넘침 없음`, wide.length === 0, wide.join(', '))
+    check(`${width}px: 앱 화면 15개와 건강 글 15편에서 가로 넘침 없음`, wide.length === 0, wide.join(', '))
     check(`${width}px: 스마일 가든 칸(30px) 외에 작은 터치 요소 없음`, [...tiny].every((t) => t.includes('양치 ')), [...tiny].filter((t) => !t.includes('양치 ')).join(' / '))
     await context.close()
   }
@@ -926,7 +960,7 @@ await section('사진 많은 상태', async () => {
 })
 
 group = '전체'
-check('사용자가 누른 외부 링크 외에 인터넷 요청 없음', external.every((u) => u.startsWith('https://chatgpt.com/')), `${external.length}건 (모두 상담 버튼)`)
+check('사용자가 누른 외부 링크 외에 인터넷 요청 없음', external.every((u) => u.startsWith('https://chatgpt.com/') || u.startsWith('https://pawsmile-web.pages.dev')), `${external.length}건 (상담·공식 웹사이트 버튼)`)
 const absent = missing.filter((path) => path !== '/favicon.ico') // 시험용으로 SVG 파일을 직접 열 때 브라우저가 보내는 요청
 check('누락된 앱 파일 요청 없음', absent.length === 0, [...new Set(absent)].join(', '))
 check('화면 오류·콘솔 오류 없음', problems.length === 0, [...new Set(problems)].slice(0, 8).join(' || '))

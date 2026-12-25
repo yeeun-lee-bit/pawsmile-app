@@ -1,10 +1,10 @@
-// 사용법: node tests/device.mjs <debug.apk> <debug-v2.apk> <release-signed.apk>
+// 사용법: node tests/device.mjs <debug.apk> <debug-v2.apk> <release-signed.apk> <test-ime.apk>
 // 연결된 Android 기기·에뮬레이터에서 실제 APK를 설치해 확인한다. 기기에 있던 PAWSMILE 데이터는 지워진다.
 import { _android } from 'playwright-core'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-const [debugApk, upgradeApk, releaseApk] = process.argv.slice(2)
+const [debugApk, upgradeApk, releaseApk, imeApk] = process.argv.slice(2)
 const PKG = 'com.lystudio.pawsmile'
 const OUT = 'device-results'
 mkdirSync(OUT, { recursive: true })
@@ -17,8 +17,8 @@ function check(name, ok, info = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info !== '' ? ` — ${info}` : ''}`)
 }
 /** 결과 파일을 내려받지 않아도 볼 수 있도록 화면을 줄여 로그에 남긴다. */
-async function logShot(name, box) {
-  shot(name)
+async function logShot(name, box, taken) {
+  if (!taken) shot(name)
   try {
     const data = await page.evaluate(async ([src, b]) => {
       const i = new Image(); i.src = src; await i.decode()
@@ -30,7 +30,7 @@ async function logShot(name, box) {
 }
 async function step(name, fn) {
   if (name !== '설치·첫 실행' && !results[0]?.ok) return // 설치조차 되지 않았으면 나머지는 의미가 없다
-  try { await fn() } catch (error) {
+  try { await Promise.race([fn(), new Promise((_, reject) => setTimeout(() => reject(new Error('이 단계가 제한 시간(18분)을 넘김')), 18 * 60_000).unref())]) } catch (error) {
     shot(`fail-${results.length}`)
     await diagnose()
     check(`${name}: 끝까지 실행`, false, String(error.message).split('\n').slice(0, 3).join(' | '))
@@ -127,7 +127,7 @@ async function diagnose() {
   console.log([...new Set((ui().match(/text="[^"]+"/g) ?? []))].slice(0, 25).join(' '))
   console.log(adb('logcat', '-d').split('\n').filter((l) => /Capacitor|chromium|AndroidRuntime|crash|lowmemory|ANR|Process: /i.test(l)).slice(-60).map((l) => l.slice(0, 400)).join('\n'))
 }
-const navRect = (page) => page.evaluate(() => { const all = [...document.querySelectorAll('nav[aria-label="주요 메뉴"], nav[aria-label="주요 메뉴"] a')].map((el) => el.getBoundingClientRect()); return { ok: all.length === 6 && all.every((b) => b.left >= -0.5 && b.right <= innerWidth + 0.5) && document.documentElement.scrollWidth <= innerWidth, left: Math.round(all[0].left), right: Math.round(all[0].right), width: innerWidth } })
+const navRect = (page) => page.evaluate(() => { const all = [...document.querySelectorAll('nav[aria-label="주요 메뉴"], nav[aria-label="주요 메뉴"] a')].map((el) => el.getBoundingClientRect()); return { ok: all.length === 6 && all.every((b) => b.left >= -0.5 && b.right <= screen.width + 0.5) && Math.max(document.documentElement.scrollWidth, innerWidth) <= screen.width + 0.5, left: Math.round(all[0].left), right: Math.round(all[0].right), width: screen.width } })
 async function takePhoto(label) {
   const activity = await until(() => { const t = top(); return /camera/i.test(t) && t })
   if (label) check(label, activity, activity ? activity.trim().split(' ').at(-2) : top())
@@ -161,21 +161,20 @@ await step('설치·첫 실행', async () => {
 await step('화면 영역', async () => {
   await nav(page, '우리집'); await page.getByRole('link', { name: '설정', exact: true }).click(); await at(page, '/settings'); await sleep(800)
   shot('03-settings')
-  const info = await page.evaluate(() => { const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p); const inset = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { inset, y: document.querySelector('[aria-label="뒤로 가기"]').getBoundingClientRect().top, over: document.documentElement.scrollWidth - innerWidth } })
+  const info = await page.evaluate(() => { const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p); const inset = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { inset, y: document.querySelector('[aria-label="뒤로 가기"]').getBoundingClientRect().top, over: document.documentElement.scrollWidth - screen.width } })
   check('상태 표시줄과 상단 버튼이 겹치지 않음', info.y >= info.inset && info.over <= 0, JSON.stringify(info))
 })
 const keyboardShown = () => /mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown || true'))
 await step('키보드', async () => {
-  sh('settings put secure show_ime_with_hard_keyboard 1')
+  sh('settings put secure show_ime_with_hard_keyboard 1'); adb('install', '-r', imeApk); await sleep(2000); sh('ime enable com.lystudio.testime/.TestIme'); sh('ime set com.lystudio.testime/.TestIme'); await sleep(1500)
   await page.getByRole('button', { name: '뒤로 가기' }).click(); await at(page, '/ourhome'); await page.getByRole('button', { name: /닉네임/ }).click()
   await page.getByRole('dialog').waitFor(); await tapUi(/class="android.widget.EditText"/)
   check('입력칸을 누르면 키보드가 뜸', await until(keyboardShown))
   await sleep(1500)
-  const cdp = await page.context().newCDPSession(page); const kept = []
-  for (const [steps, done] of [[['ㅇ', '예'], '예'], [['ㅇ', '으', '은'], '은']]) {
-    for (const text of steps) { await cdp.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 }); await sleep(400); kept.push(keyboardShown()) }
-    await cdp.send('Input.insertText', { text: done }); await sleep(400); kept.push(keyboardShown())
-  }
+  // 시험용 키보드가 실제 키보드와 같은 경로로 '예은'을 조합한다. 가운데 '옝'은 다음 글자의 첫소리가 잠시 받침으로 붙는 두벌식 동작이다.
+  const kept = []; const hex = (t) => t.charCodeAt(0).toString(16)
+  sh(`am broadcast -a com.lystudio.testime.TYPE --es steps ${[['c', 'ㅇ'], ['c', '여'], ['c', '예'], ['c', '옝'], ['t', '예'], ['c', '으'], ['c', '은']].map(([k, t]) => `${k}:${hex(t)}`).join(',')},f`)
+  for (let i = 0; i < 12; i += 1) { kept.push(keyboardShown()); await sleep(300) }
   const field = page.getByRole('dialog').getByRole('textbox')
   check('한글을 한 자씩 조합해도 키보드가 닫히지 않고 글자가 정확함', kept.every(Boolean) && (await field.inputValue()) === '예은', `${await field.inputValue()} / 키보드 유지 ${kept.filter(Boolean).length}/${kept.length}`)
   sh('input text ab'); await sleep(1200)
@@ -237,6 +236,7 @@ await step('오늘 양치 후 알림 생략', async () => {
   const today = await until(() => { const next = sh(`dumpsys alarm | grep -A3 "Alarm{.*${PKG}" | grep -oE "origWhen=[0-9-]+ [0-9:]+" || true`); return next && !next.includes(sh('date +%Y-%m-%d').trim()) ? 'none' : '' }, 8000)
   check('오늘 양치를 기록하면 오늘 알림이 취소됨', today === 'none')
 })
+sh('ime reset')
 await step('알림 울림', async () => {
   const db = await readDb(page)
   await nav(page, '기록'); await at(page, '/record')
@@ -259,9 +259,11 @@ let before
 await step('런처 아이콘·스플래시', async () => {
   sh('input keyevent 3'); await sleep(2000); sh('input swipe 540 2000 540 400 200'); await sleep(2500)
   const xml = ui(); const tag = (xml.match(/<node [^>]*>/g) ?? []).find((t) => /(text|content-desc)="PAWSMILE"/.test(t))
-  if (!tag) { await logShot('10-launcher'); check('앱 목록에 PAWSMILE 아이콘', false, '아이콘을 찾지 못함'); return }
+  shot('10-launcher') // 앱이 뒤에 있으면 화면 처리가 멈추므로, 찍어만 두고 앱을 다시 연 뒤 살펴본다.
+  page = await restart()
+  if (!tag) { await logShot('10-launcher', undefined, true); check('앱 목록에 PAWSMILE 아이콘', false, '아이콘을 찾지 못함'); return }
   const [x1, y1, x2, y2] = tag.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number)
-  await logShot('10-launcher', [x1, y1, x2 - x1, y2 - y1])
+  await logShot('10-launcher', [x1, y1, x2 - x1, y2 - y1], true)
   const colors = await page.evaluate(async ([src, x, y, w, h]) => { const i = new Image(); i.src = src; await i.decode(); const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); const g = c.getContext('2d'); g.drawImage(i, -x, -y); const d = g.getImageData(0, 0, w, h).data; let dark = 0, cream = 0; for (let k = 0; k < d.length; k += 4) { const near = (r, gg, b) => Math.abs(d[k] - r) + Math.abs(d[k + 1] - gg) + Math.abs(d[k + 2] - b) < 24; if (near(29, 49, 37)) dark += 1; if (near(246, 243, 233)) cream += 1 } return { dark, cream } }, [`data:image/png;base64,${readFileSync(`${OUT}/10-launcher.png`).toString('base64')}`, x1, y1, x2 - x1, y2 - y1])
   check('런처에 새 아이콘 색(#1D3125 바탕, #F6F3E9 발바닥)이 표시됨', colors.dark > 1500 && colors.cream > 600, JSON.stringify(colors))
   sh(`am force-stop ${PKG}`); await sleep(1000)
@@ -283,11 +285,17 @@ await step('업데이트', async () => {
   check('업데이트 후 화면에도 표시', await page.getByText('오늘의 양치를 마쳤어요').isVisible())
 })
 await step('큰 글씨', async () => {
-  sh('settings put system font_scale 1.3'); page = await restart(); const bad = []
+  sh('settings put system font_scale 2.0'); page = await restart(); const bad = []
   for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome'], ['홈', '/']]) { await nav(page, name); await at(page, path); await sleep(500); const bar = await navRect(page); if (!bar.ok) bad.push(`${name} ${JSON.stringify(bar)}`) }
   await logShot('11-large-text')
-  check('시스템 글자 크기 130%에서 탭 5개 화면이 넘치지 않음', bad.length === 0, bad.join(' / '))
+  check('시스템 글자 크기 200%에서 탭 5개 화면이 넘치지 않음', bad.length === 0, bad.join(' / '))
   sh('settings put system font_scale 1.0')
+})
+await step('화면 회전', async () => {
+  page = await restart(); await nav(page, '우리집'); await at(page, '/ourhome'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await sleep(3000)
+  const turned = await page.evaluate(() => innerWidth > innerHeight), bar = await navRect(page); await logShot('12-landscape')
+  sh('settings put system user_rotation 0'); await sleep(3000)
+  check('가로로 돌렸다 돌아와도 같은 화면·탭바 유지', turned && bar.ok && page.url().includes('/ourhome') && (await navRect(page)).ok, JSON.stringify(bar))
 })
 await step('오프라인', async () => {
   sh('cmd connectivity airplane-mode enable'); await sleep(2000)

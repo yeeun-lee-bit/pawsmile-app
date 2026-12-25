@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Camera, ChevronRight, Clock, Download, Lightbulb } from 'lucide-react'
 import { formatMonthDay, formatTimeLabel, todayKey } from '@/lib/pawsmile/date'
+import { timeWithRo } from '@/lib/pawsmile/korean'
 import { pickTip, usualBrushTime } from '@/lib/pawsmile/habits'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
 import { isBrushedOn, latestSmilePhotoFor } from '@/lib/pawsmile/selectors'
@@ -50,7 +51,7 @@ export function HomeCare() {
               type="button"
               onClick={() => {
                 updateSettings({ brushTime: usualTime })
-                notify(`양치 시간을 ${formatTimeLabel(usualTime)}로 바꿨어요.`)
+                notify(`양치 시간을 ${timeWithRo(formatTimeLabel(usualTime))} 바꿨어요.`)
               }}
               className="pressable min-h-11 shrink-0 rounded-full px-3 text-[13px] font-bold text-primary"
             >

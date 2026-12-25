@@ -67,7 +67,7 @@ const SOURCES = {
     label: 'AAHA · Recognizing Senior Pet Health Problems',
     url: 'https://www.aaha.org/resources/a-watchful-eye-recognizing-senior-pet-health-problems/',
   },
-  aahaVisits: { label: 'AAHA · Why Are Regular Veterinary Visits Important?', url: 'https://www.aaha.org/?p=5429' },
+  aahaVisits: { label: 'AAHA · Why Are Regular Veterinary Visits Important?', url: 'https://www.aaha.org/resources/why-are-regular-veterinary-visits-important/' },
   avmaEmergency: {
     label: 'AVMA · 13 animal emergencies',
     url: 'https://www.avma.org/public/EmergencyCare/Pages/animal-emergencies.aspx',

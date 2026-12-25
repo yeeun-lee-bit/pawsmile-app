@@ -223,7 +223,7 @@ export function CheckClient() {
           })}
         </div>
 
-        <div className="mt-3 flex gap-2.5">
+        <div className="mt-3 flex flex-wrap gap-2.5">
           <Button
             size="lg"
             className="flex-1"

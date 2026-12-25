@@ -238,7 +238,7 @@ export function ConsultClient() {
         </p>
         {!ready ? (
           <p className="mt-2.5 text-center text-[12px] text-muted-foreground">
-            관찰되는 모습을 하나 이상 골라주세요.
+            관찰되는 모습을 하나 이상 골라 주세요.
           </p>
         ) : null}
       </section>

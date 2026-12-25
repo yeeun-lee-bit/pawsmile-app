@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/pawsmile/Button'
 import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { usePawsmile } from '@/lib/pawsmile/store'
+import { josa } from '@/lib/pawsmile/korean'
 import { cn } from '@/lib/utils'
 
 interface PlaceCategory {
@@ -64,6 +65,8 @@ export function NearbyClient() {
   const naverBase = `https://map.naver.com/p/search/${encodeURIComponent(query)}`
   const naverHref = coords ? `${naverBase}?c=${coords.lng},${coords.lat},14` : naverBase
   const kakaoHref = `https://map.kakao.com/link/search/${encodeURIComponent(query)}`
+
+  const quoted = `‘${query || selected.keyword}’`
 
   return (
     <div className="screen-enter px-5 pb-[max(env(safe-area-inset-bottom),2rem)]">
@@ -211,8 +214,7 @@ export function NearbyClient() {
       </div>
 
       <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted-foreground">
-        지도 앱이 열리지 않으면 사용 중인 기기의 지도 앱에서 &lsquo;{query || selected.keyword}
-        &rsquo;을 검색해 보세요. 진료 가능 여부와 운영 시간은 병원에 직접 확인해 주세요.
+        지도 앱이 열리지 않으면 사용 중인 기기의 지도 앱에서 {quoted}{josa(quoted.slice(1, -1), '을', '를').slice(-1)} 검색해 보세요. 진료 가능 여부와 운영 시간은 병원에 직접 확인해 주세요.
       </p>
     </div>
   )

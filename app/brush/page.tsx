@@ -252,7 +252,7 @@ export default function BrushPage() {
             : '2분, 함께 시작해요'
   const lead =
     status === 'done'
-      ? `${petLabel}와의 2분이 기록됐어요.${streak > 0 ? ` 지금 ${streak}일 연속 양치 중이에요.` : ''}`
+      ? `${josa(petLabel, '과', '와')}의 2분이 기록됐어요.${streak > 0 ? ` 지금 ${streak}일 연속 양치 중이에요.` : ''}`
       : status === 'running' || status === 'paused'
         ? '서두르지 않아도 괜찮아요. 30초씩 네 구역을 차례로 닦아요.'
         : `${josa(petLabel, '과', '와')} 함께하는 작은 습관, 2분이면 충분해요.`

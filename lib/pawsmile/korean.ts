@@ -5,6 +5,11 @@ export function josa(word: string, withBatchim: '과' | '을', without: '와' | 
   return `${word}${batchim ? withBatchim : without}`
 }
 
+/** 시각 뒤의 '로/으로'. 읽는 소리(분, 정각의 시)에 맞춘다. 예: 8시 → 로, 8시 30분 → 으로 */
+export function timeWithRo(label: string): string {
+  return `${label}${label.endsWith(':00') ? '로' : '으로'}`
+}
+
 /** 화면에 보여 줄 보호자 호칭. 저장된 닉네임은 그대로 두고, 이미 호칭이 있으면 덧붙이지 않는다. */
 export function caregiverTitle(nickname: string): string {
   const name = nickname.trim()

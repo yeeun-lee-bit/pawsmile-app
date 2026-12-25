@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { AmbientMusic } from './AmbientMusic'
 import { BottomNav } from './BottomNav'
 import { BrandLockup } from './Brand'
+import { Button } from './Button'
 import { KeyboardInset } from './KeyboardInset'
 import { NativeBridge } from './NativeBridge'
 import { Onboarding } from './Onboarding'
@@ -31,11 +32,27 @@ function useDayKey(): string {
 }
 
 function Splash() {
+  // 저장소가 응답하지 않을 때 빈 화면에 갇히지 않게 한다. 기록은 건드리지 않고 다시 열기만 한다.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [])
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background">
       <BrandLockup />
       <span className="h-1 w-8 animate-pulse rounded-full bg-oat" aria-hidden="true" />
       <span className="sr-only">PAWSMILE을 준비하고 있어요</span>
+      {slow ? (
+        <div className="px-6 text-center">
+          <p role="status" className="text-pretty text-[14px] leading-relaxed text-muted-foreground">
+            기록을 불러오는 데 시간이 걸리고 있어요. 저장된 기록은 그대로 있어요.
+          </p>
+          <Button variant="secondary" className="mt-4" onClick={() => window.location.reload()}>
+            다시 시도
+          </Button>
+        </div>
+      ) : null}
     </main>
   )
 }

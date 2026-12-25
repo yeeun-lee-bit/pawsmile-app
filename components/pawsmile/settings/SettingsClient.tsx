@@ -8,6 +8,7 @@ import {
   Code2,
   Download,
   FileText,
+  Globe,
   Info,
   Mail,
   Music,
@@ -22,8 +23,9 @@ import { LegalSheets, type LegalKey } from '@/components/pawsmile/LegalSheets'
 import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { ConfirmSheet } from '@/components/pawsmile/Sheet'
 import { Toggle } from '@/components/pawsmile/Toggle'
-import { APP_VERSION, CONTACT_EMAIL } from '@/lib/pawsmile/appInfo'
+import { APP_VERSION, CONTACT_EMAIL, OPERATOR_NAME, SITE_URL } from '@/lib/pawsmile/appInfo'
 import { formatMonthDay, formatTimeLabel } from '@/lib/pawsmile/date'
+import { timeWithRo } from '@/lib/pawsmile/korean'
 import { clearNativeTempFiles, isNativeApp, saveNativeFile } from '@/lib/pawsmile/native'
 import { reminderPermitted, requestReminderPermission } from '@/lib/pawsmile/reminders'
 import {
@@ -77,7 +79,7 @@ function Row({
           {icon}
         </span>
       ) : null}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-[4.5em]">
         <span
           className={cn(
             'block text-[15px] font-semibold',
@@ -113,7 +115,7 @@ function Row({
   }
 
   return (
-    <div className={cn('flex min-h-[64px] w-full items-center gap-3 px-4 py-3', className)}>
+    <div className={cn('flex min-h-[64px] w-full flex-wrap items-center gap-3 px-4 py-3', className)}>
       {content}
     </div>
   )
@@ -241,7 +243,7 @@ export function SettingsClient() {
             onChange={(event) => {
               if (!event.target.value) return
               updateSettings({ brushTime: event.target.value })
-              notify(`양치 시간을 ${formatTimeLabel(event.target.value)}로 바꿨어요.`)
+              notify(`양치 시간을 ${timeWithRo(formatTimeLabel(event.target.value))} 바꿨어요.`)
             }}
             className="h-11 shrink-0 rounded-[14px] border border-line bg-background px-3 text-[15px] font-semibold text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
@@ -381,6 +383,15 @@ export function SettingsClient() {
           icon={<Code2 className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="오픈소스 라이선스"
           onClick={() => setLegal('licenses')}
+          className="border-t border-line/80 hover:bg-muted/60"
+        >
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+        </Row>
+        <Row
+          icon={<Globe className="h-[19px] w-[19px]" aria-hidden="true" />}
+          title="공식 웹사이트"
+          description={`만든 곳 ${OPERATOR_NAME}`}
+          onClick={() => window.open(SITE_URL, '_blank', 'noopener,noreferrer')}
           className="border-t border-line/80 hover:bg-muted/60"
         >
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />

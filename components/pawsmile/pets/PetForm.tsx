@@ -359,7 +359,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
           if (!busy) setPhotoSheet(false)
         }}
         title="사진 가져오기"
-        description="지금 찍거나 앨범에서 우리 아이 사진을 골라주세요."
+        description="지금 찍거나 앨범에서 우리 아이 사진을 골라 주세요."
       >
         <div className="space-y-2.5">
           <button
