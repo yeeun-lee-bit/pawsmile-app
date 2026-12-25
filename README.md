@@ -1,4 +1,57 @@
+<div align="center">
+
 # PAWSMILE
+
+### Small habits. Healthier smiles. More time together.
+
+**반려견과 더 오래 함께하기 위한 일상 구강관리 서비스**
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square)
+![Status](https://img.shields.io/badge/Status-In_development-64748b?style=flat-square)
+
+[Mobile App](https://github.com/yeeun-lee-bit/pawsmile_app) · [Web Service](https://github.com/yeeun-lee-bit/pawsmile-web) · [Developer Portfolio](https://portfolio-two-flax-79.vercel.app/)
+
+</div>
+
+---
+
+## About PAWSMILE
+
+PAWSMILE은 반려견의 양치 습관과 구강 상태를 꾸준히 기록하고 관리할 수 있도록 설계한 디지털 펫케어 프로젝트입니다. 치위생학의 예방관리 관점과 사용자 중심 소프트웨어 설계를 연결합니다.
+
+PAWSMILE is a companion dog oral-care project designed to help pet owners build consistent brushing habits, document changes, and organize everyday care. It focuses on preventive care rather than medical diagnosis.
+
+## Product experience
+
+모바일 중심의 일상 기록과 구강관리 경험을 제공합니다. 현재 기본 브랜치의 웹 기반 앱과 별도로 네이티브 출시 준비가 진행 중입니다.
+
+| Experience | Description |
+| --- | --- |
+| Daily care | 일상 구강관리 루틴 |
+| Brushing | 양치 습관 및 기록 |
+| Photo journal | 구강 사진 기록 및 변화 비교 |
+| Care history | 관찰 및 진료 이력 관리 |
+| Privacy | 기기 중심 데이터 저장 및 백업 |
+
+## Engineering
+
+- **Frontend:** Next.js · React · TypeScript · Tailwind CSS
+- **Storage:** IndexedDB
+- **Design:** Responsive UI · Local fonts
+- **Distribution:** PWA · Native release preparation
+
+## Developer
+
+**Yeeun Lee** — Product planning · Digital healthcare · Frontend development
+
+[Portfolio](https://portfolio-two-flax-79.vercel.app/) · [GitHub](https://github.com/yeeun-lee-bit)
+
+---
+
+## Technical documentation
 
 반려견 구강 관리 기록 앱 (Next.js 16, React 19, TypeScript, Tailwind 4). 기록은 사용자 기기(IndexedDB)에만 저장합니다.
 
@@ -45,3 +98,8 @@ pnpm start                                 # 빌드 결과 실행
 - 시작 화면의 "PAWSMILE 시작하기"는 기존 사용자에게도 온보딩을 엽니다. (홈 화면에 추가한 앱은 `/home`에서 시작합니다.)
 
 검증 내용은 [TEST_RESULTS.md](./TEST_RESULTS.md)를 보세요.
+
+
+---
+
+<sub>PAWSMILE · Designed for everyday care. Not a veterinary diagnostic tool.</sub>
