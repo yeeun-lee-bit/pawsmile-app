@@ -2,56 +2,65 @@
 
 # PAWSMILE
 
-### Small habits. Healthier smiles. More time together.
+**A little care today, more tomorrows together.**
 
-**반려견과 더 오래 함께하기 위한 일상 구강관리 서비스**
+오늘의 작은 관리가 함께하는 내일을 만듭니다.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square)
-![Status](https://img.shields.io/badge/Status-In_development-64748b?style=flat-square)
+![Local First](https://img.shields.io/badge/Architecture-Local_First-52796F?style=flat-square)
 
-[Mobile App](https://github.com/yeeun-lee-bit/pawsmile_app) · [Web Service](https://github.com/yeeun-lee-bit/pawsmile-web) · [Developer Portfolio](https://portfolio-two-flax-79.vercel.app/)
+[Mobile](https://github.com/yeeun-lee-bit/pawsmile_app) · [Web](https://github.com/yeeun-lee-bit/pawsmile-web)
 
 </div>
 
----
+## Our story
 
-## About PAWSMILE
+반려견의 건강관리는 특별한 날이 아닌 매일의 작은 습관에서 시작됩니다.
 
-PAWSMILE은 반려견의 양치 습관과 구강 상태를 꾸준히 기록하고 관리할 수 있도록 설계한 디지털 펫케어 프로젝트입니다. 치위생학의 예방관리 관점과 사용자 중심 소프트웨어 설계를 연결합니다.
+PAWSMILE은 보건계열의 예방적 건강관리 관점과 20년간의 반려생활 경험에서 출발한 반려견 구강관리 서비스입니다. 보호자가 일상 속 변화를 기록하고, 양치 습관을 만들고, 필요한 순간에 기록을 돌아볼 수 있도록 돕습니다.
 
-PAWSMILE is a companion dog oral-care project designed to help pet owners build consistent brushing habits, document changes, and organize everyday care. It focuses on preventive care rather than medical diagnosis.
+수의사, 반려견 미용사, 다양한 보호자의 관점과 의견을 폭넓게 수렴하며 발전하는 서비스를 지향합니다.
 
-## Product experience
+Born from a preventive health perspective and two decades of living with dogs, PAWSMILE aims to make everyday oral care easier, more consistent, and more meaningful.
 
-모바일 중심의 일상 기록과 구강관리 경험을 제공합니다. 현재 기본 브랜치의 웹 기반 앱과 별도로 네이티브 출시 준비가 진행 중입니다.
+## Everyday care, made simple
 
-| Experience | Description |
+| Feature | Experience |
 | --- | --- |
-| Daily care | 일상 구강관리 루틴 |
-| Brushing | 양치 습관 및 기록 |
-| Photo journal | 구강 사진 기록 및 변화 비교 |
-| Care history | 관찰 및 진료 이력 관리 |
-| Privacy | 기기 중심 데이터 저장 및 백업 |
+| Daily routine | 매일의 구강관리 습관 |
+| Brushing journal | 양치 기록과 관리 이력 |
+| Photo diary | 사진으로 살펴보는 구강 상태 변화 |
+| Health records | 관찰 및 진료 기록 |
+| Local-first data | 기기 중심 기록 저장과 백업 |
 
-## Engineering
+## Our principles
 
-- **Frontend:** Next.js · React · TypeScript · Tailwind CSS
-- **Storage:** IndexedDB
-- **Design:** Responsive UI · Local fonts
-- **Distribution:** PWA · Native release preparation
+- **Prevention first** — 치료 이전에 일상적인 관리와 관찰을 중요하게 생각합니다.
+- **Pet-centered design** — 반려견과 보호자 모두에게 부담이 적은 경험을 추구합니다.
+- **Multiple perspectives** — 다양한 현장 전문가와 보호자의 의견을 수렴하는 것을 목표로 합니다.
+- **Privacy by design** — 개인 기록은 기기 중심으로 관리합니다.
 
-## Developer
+## Product & technology
 
-**Yeeun Lee** — Product planning · Digital healthcare · Frontend development
+모바일 중심의 PAWSMILE 프로젝트입니다. PWA를 기반으로 네이티브 앱 출시를 준비하고 있습니다.
 
-[Portfolio](https://portfolio-two-flax-79.vercel.app/) · [GitHub](https://github.com/yeeun-lee-bit)
+Next.js · React · TypeScript · Tailwind CSS · IndexedDB
 
----
+## Getting started
 
-## Technical documentation
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+## Development status
+
+현재 개발 및 검증 단계입니다. PAWSMILE은 수의학적 진단이나 치료를 대체하지 않으며, 전문가 검수가 완료된 의료 서비스가 아닙니다.
+
+<details>
+<summary>Technical documentation · 개발 및 배포 상세 문서</summary>
 
 반려견 구강 관리 기록 앱 (Next.js 16, React 19, TypeScript, Tailwind 4). 기록은 사용자 기기(IndexedDB)에만 저장합니다.
 
@@ -100,6 +109,13 @@ pnpm start                                 # 빌드 결과 실행
 검증 내용은 [TEST_RESULTS.md](./TEST_RESULTS.md)를 보세요.
 
 
+
+</details>
+
+## Creator
+
+[Yeeun Lee](https://github.com/yeeun-lee-bit) · [Portfolio](https://portfolio-two-flax-79.vercel.app/)
+
 ---
 
-<sub>PAWSMILE · Designed for everyday care. Not a veterinary diagnostic tool.</sub>
+<div align="center"><sub>Made for dogs. Designed for the people who love them.</sub></div>
