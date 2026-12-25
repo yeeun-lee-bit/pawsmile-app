@@ -271,7 +271,7 @@ export default function HomePage() {
             {icon:CalendarDays,title:tr("진료 이력"),desc:tr("일정 추가"),href:"/records/treatments",tone:"bg-[#eee4f2] text-[#684775]"},
           ].map(item => <Link key={item.href} href={item.href} className={cn("relative flex min-h-[108px] flex-col items-start justify-between rounded-2xl p-4",item.tone)}><item.icon className="size-7" aria-hidden="true"/><span><span className="block text-[16px] font-bold">{item.title}</span><span className="text-[13px]">{item.desc}</span></span><ChevronRight className="absolute right-3 top-4 size-4"/></Link>)}
         </div>
-        <div className="mt-4 rounded-2xl bg-forest p-4 text-cream">
+        <Link href="/assistant" className="mt-4 flex min-h-20 items-center gap-3 rounded-2xl bg-forest p-4 text-cream"><Sparkles className="size-8 shrink-0"/><span className="flex-1"><strong className="block text-lg">{tr("AI 건강 비서")}</strong><span className="text-sm">{tr("건강 질문 · 구강 사진 상담")}</span></span><ChevronRight className="size-5"/></Link><div className="mt-4 rounded-2xl bg-forest p-4 text-cream">
           <div className="flex items-center gap-2"><Sparkles className="size-5"/><h2 className="font-bold">{tr("맞춤 케어 플래너")}</h2></div>
           <p className="mt-2 text-[14px]">{pet.name} · {missionDone}/{missions.length} {tr("완료")}</p>
           <p className="mt-1 text-[14px]">{missions.find(m=>!m.done)?.caption ?? tr("오늘의 양치를 마쳤어요")}</p>
