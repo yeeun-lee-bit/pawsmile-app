@@ -5,10 +5,12 @@ const config: CapacitorConfig = {
   appId: 'com.lystudio.pawsmile',
   appName: 'PAWSMILE',
   webDir: 'out',
+  // WebView가 너무 오래되면 빈 화면 대신 업데이트 방법을 보여 준다.
+  server: { errorPath: 'webview-update.html' },
   backgroundColor: '#fafaf7',
   android: {
-    // Tailwind CSS 4가 필요로 하는 최소 WebView 버전
-    minWebViewVersion: 111,
+    // CSS @layer를 지원하는 최소 버전. 99~110은 scripts/postcss-legacy.cjs가 화면을 맞춘다.
+    minWebViewVersion: 99,
   },
   plugins: {
     LocalNotifications: { smallIcon: 'ic_stat_pawsmile', iconColor: '#365C48' },

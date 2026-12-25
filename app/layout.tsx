@@ -1,5 +1,4 @@
 import '@fontsource/gowun-batang/400.css'
-import '@fontsource/gowun-batang/700.css'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
@@ -8,7 +7,7 @@ import { AppFrame } from '@/components/pawsmile/AppFrame'
 import { PawsmileProvider } from '@/lib/pawsmile/store'
 
 const pretendard = localFont({
-  src: '../public/fonts/PretendardVariable.woff2',
+  src: './fonts/PretendardVariable.woff2',
   variable: '--font-pretendard',
   weight: '45 920',
   display: 'swap',

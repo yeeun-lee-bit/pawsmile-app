@@ -1,18 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { Camera, ChevronRight, Clock, Lightbulb } from 'lucide-react'
+import { Camera, ChevronRight, Clock, Download, Lightbulb } from 'lucide-react'
 import { formatMonthDay, formatTimeLabel, todayKey } from '@/lib/pawsmile/date'
 import { pickTip, usualBrushTime } from '@/lib/pawsmile/habits'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
 import { isBrushedOn, latestSmilePhotoFor } from '@/lib/pawsmile/selectors'
+import { shouldSuggestBackup } from '@/lib/pawsmile/storage'
 import { usePawsmile } from '@/lib/pawsmile/store'
 
 const ROW = 'pressable flex min-h-[68px] items-center gap-3 px-4 py-3'
 
 /** 홈 아래쪽의 다음 일정·최근 촬영·오늘의 팁. 모두 저장된 기록과 앱의 건강 글에서 가져온다. */
 export function HomeCare() {
-  const { data, activePet, activePetId, updateSettings, notify } = usePawsmile()
+  const { data, activePet, activePetId, demoMode, updateSettings, notify } = usePawsmile()
   const today = todayKey()
   const photo = latestSmilePhotoFor(data, activePetId)
   const nextDay = isBrushedOn(data, activePetId, today) ? '내일' : '오늘'
@@ -56,6 +57,18 @@ export function HomeCare() {
               이 시간으로 맞추기
             </button>
           </div>
+        ) : null}
+        {!demoMode && shouldSuggestBackup(data, today) ? (
+          <Link href="/settings" className={`${ROW} border-t border-line/80`}>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-oat-soft text-primary">
+              <Download className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12px] text-muted-foreground">앱을 지우면 기록도 사라져요</span>
+              <span className="mt-0.5 block text-[15px] font-semibold text-foreground">기록 백업해 두기</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+          </Link>
         ) : null}
         <Link href="/check" className={`${ROW} border-t border-line/80`}>
           {photo ? (

@@ -7,7 +7,6 @@ import {
   Clock,
   Code2,
   Download,
-  FileJson,
   FileText,
   Info,
   Mail,
@@ -15,6 +14,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  Volume2,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/pawsmile/Button'
@@ -23,11 +23,13 @@ import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { ConfirmSheet } from '@/components/pawsmile/Sheet'
 import { Toggle } from '@/components/pawsmile/Toggle'
 import { APP_VERSION, CONTACT_EMAIL } from '@/lib/pawsmile/appInfo'
-import { formatTimeLabel } from '@/lib/pawsmile/date'
+import { formatMonthDay, formatTimeLabel } from '@/lib/pawsmile/date'
 import { clearNativeTempFiles, isNativeApp, saveNativeFile } from '@/lib/pawsmile/native'
 import { reminderPermitted, requestReminderPermission } from '@/lib/pawsmile/reminders'
 import {
   backupFileName,
+  lastBackupDate,
+  markBackup,
   parseBackup,
   serializeBackup,
 } from '@/lib/pawsmile/storage'
@@ -128,6 +130,8 @@ export function SettingsClient() {
   const { soundEnabled, musicEnabled, brushTime, notificationsEnabled } = data.settings
   const native = isNativeApp()
   const [permitted, setPermitted] = useState(true)
+  const [backupAt, setBackupAt] = useState(lastBackupDate)
+  const backupText = backupAt ? `마지막 백업 ${formatMonthDay(backupAt)}` : '아직 백업한 적이 없어요.'
 
   // 기기 설정에서 알림을 끄고 돌아온 경우에도 실제 상태를 보여준다.
   useEffect(() => {
@@ -165,6 +169,10 @@ export function SettingsClient() {
     if (blockedInDemo()) return
     if (isNativeApp()) {
       const result = await saveNativeFile(backupFileName(), serializeBackup(savedData), 'utf8')
+      if (result === 'saved' || result === 'shared') {
+        markBackup()
+        setBackupAt(lastBackupDate())
+      }
       if (result === 'saved') notify('내 파일의 Documents > PAWSMILE 폴더에 백업을 저장했어요.')
       if (result === 'shared') notify('백업 파일을 선택한 앱으로 보냈어요.')
       if (result === 'failed') notify('백업 파일을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
@@ -179,6 +187,8 @@ export function SettingsClient() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(url)
+    markBackup()
+    setBackupAt(lastBackupDate())
     notify('백업 파일을 저장했어요.')
   }
 
@@ -258,7 +268,7 @@ export function SettingsClient() {
 
       <Group title="소리">
         <Row
-          icon={<ShieldCheck className="h-[19px] w-[19px]" aria-hidden="true" />}
+          icon={<Volume2 className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="효과음"
           description={soundRowDescription}
         >
@@ -293,7 +303,7 @@ export function SettingsClient() {
         <Row
           icon={<Download className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="백업 내보내기"
-          description="모든 기록을 파일 하나로 저장해요. PAWSMILE 웹에서도 열 수 있어요."
+          description={`모든 기록과 사진을 파일 하나로 저장해요. ${backupText}`}
           onClick={() => void handleExport()}
           ariaLabel="백업 내보내기"
           className="hover:bg-muted/60"
@@ -352,7 +362,7 @@ export function SettingsClient() {
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
         </Row>
         <Row
-          icon={<FileJson className="h-[19px] w-[19px]" aria-hidden="true" />}
+          icon={<ShieldCheck className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="개인정보처리방침"
           onClick={() => setLegal('privacy')}
           className="border-t border-line/80 hover:bg-muted/60"
@@ -392,7 +402,7 @@ export function SettingsClient() {
       </Group>
 
       <p className="mt-6 px-1 text-[12px] leading-relaxed text-muted-foreground">
-        기록과 사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에는 백업 파일로 내보내 보관해 주세요.
+        기록과 사진은 이 기기에만 저장돼요. 앱을 지우거나 기기를 바꾸면 사라지니 그 전에 백업을 내보내 주세요. 백업 파일은 암호화되지 않으니 다른 사람과 함께 쓰는 곳에는 두지 마세요.
       </p>
 
       <ConfirmSheet

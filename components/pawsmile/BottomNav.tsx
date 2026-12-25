@@ -63,9 +63,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="주요 메뉴"
-      className="fixed bottom-0 left-1/2 z-50 w-full max-w-[430px] -translate-x-1/2 border-t border-line/75 bg-card/94 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(36,55,44,0.05)] backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-line/75 bg-card/94 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(36,55,44,0.05)] backdrop-blur-xl"
     >
-      <div className="grid grid-cols-5 items-end">
+      <div className="grid grid-cols-5 items-end [&>*]:min-w-0">
         {LEFT_TABS.map(renderTab)}
         <Link
           href="/check"

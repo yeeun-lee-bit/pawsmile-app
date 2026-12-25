@@ -29,7 +29,7 @@ async function logShot(name, box) {
   } catch (error) { console.log(`화면 기록 실패 ${name}: ${String(error.message).split('\n')[0]}`) }
 }
 async function step(name, fn) {
-  if (results[1] && !results[1].ok && results.length < 4 && results.length > 1 && name !== '설치·첫 실행') return
+  if (name !== '설치·첫 실행' && !results[0]?.ok) return // 설치조차 되지 않았으면 나머지는 의미가 없다
   try { await fn() } catch (error) {
     shot(`fail-${results.length}`)
     await diagnose()
@@ -127,6 +127,7 @@ async function diagnose() {
   console.log([...new Set((ui().match(/text="[^"]+"/g) ?? []))].slice(0, 25).join(' '))
   console.log(adb('logcat', '-d').split('\n').filter((l) => /Capacitor|chromium|AndroidRuntime|crash|lowmemory|ANR|Process: /i.test(l)).slice(-60).map((l) => l.slice(0, 400)).join('\n'))
 }
+const navRect = (page) => page.evaluate(() => { const all = [...document.querySelectorAll('nav[aria-label="주요 메뉴"], nav[aria-label="주요 메뉴"] a')].map((el) => el.getBoundingClientRect()); return { ok: all.length === 6 && all.every((b) => b.left >= -0.5 && b.right <= innerWidth + 0.5) && document.documentElement.scrollWidth <= innerWidth, left: Math.round(all[0].left), right: Math.round(all[0].right), width: innerWidth } })
 async function takePhoto(label) {
   const activity = await until(() => { const t = top(); return /camera/i.test(t) && t })
   if (label) check(label, activity, activity ? activity.trim().split(' ').at(-2) : top())
@@ -140,16 +141,22 @@ await step('설치·첫 실행', async () => {
   page = await open()
   check('APK 설치·첫 실행', await page.getByText('우리 아이의 미소를').isVisible(), await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0]))
   await sleep(1500); shot('01-onboarding')
-  await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).click(); await page.getByRole('dialog').getByRole('button', { name: /사진 촬영/ }).click()
-  await takePhoto()
-  await at(page, '/pets/new'); const photo = await page.getByAltText('우리 아이 프로필 사진').getAttribute('src')
-  check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', photo.startsWith('data:image/jpeg'), `${Math.round(photo.length / 1333)}KB`)
+  let photo = null
+  try {
+    await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).click(); await page.getByRole('dialog').locator('button', { hasText: '사진 촬영' }).click()
+    await takePhoto(); await at(page, '/pets/new'); photo = await page.getByAltText('우리 아이 프로필 사진').getAttribute('src')
+    check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', photo.startsWith('data:image/jpeg'), `${Math.round(photo.length / 1333)}KB`)
+  } catch (error) {
+    shot('fail-first-photo'); check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', false, String(error.message).split('\n')[0])
+    page = await restart(); await page.getByRole('button', { name: '건너뛰기' }).click(); await page.getByRole('link', { name: '우리 아이 사진 등록' }).click(); await at(page, '/pets/new'); await page.getByRole('button', { name: '오트 캐릭터' }).click()
+  }
   await page.getByLabel('이름').fill('보리'); await sleep(500); await logShot('01b-pet-new')
   await page.getByRole('button', { name: '등록하기' }).click(); await at(page, '/')
   for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome'], ['홈', '/']]) { await nav(page, name); await at(page, path) }
   check('하단 탭 5개 이동', true)
+  const bar = await navRect(page); check('탭바와 5개 메뉴가 모두 화면 안', bar.ok, JSON.stringify(bar))
   await sleep(800); await logShot('02-home')
-  check('등록한 이름과 사진이 홈에 표시', (await page.getByAltText('보리의 사진').getAttribute('src')) === photo)
+  if (photo) check('등록한 이름과 사진이 홈에 표시', (await page.getByAltText('보리의 사진').getAttribute('src')) === photo)
 })
 await step('화면 영역', async () => {
   await nav(page, '우리집'); await page.getByRole('link', { name: '설정', exact: true }).click(); await at(page, '/settings'); await sleep(800)
@@ -275,6 +282,13 @@ await step('업데이트', async () => {
   check('버전 1 → 2 덮어 설치 후 모든 데이터 동일', JSON.stringify(await readDb(page)) === JSON.stringify(before) && code.includes('versionCode=2'), code)
   check('업데이트 후 화면에도 표시', await page.getByText('오늘의 양치를 마쳤어요').isVisible())
 })
+await step('큰 글씨', async () => {
+  sh('settings put system font_scale 1.3'); page = await restart(); const bad = []
+  for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome'], ['홈', '/']]) { await nav(page, name); await at(page, path); await sleep(500); const bar = await navRect(page); if (!bar.ok) bad.push(`${name} ${JSON.stringify(bar)}`) }
+  await logShot('11-large-text')
+  check('시스템 글자 크기 130%에서 탭 5개 화면이 넘치지 않음', bad.length === 0, bad.join(' / '))
+  sh('settings put system font_scale 1.0')
+})
 await step('오프라인', async () => {
   sh('cmd connectivity airplane-mode enable'); await sleep(2000)
   page = await restart(); await nav(page, '건강'); await page.getByText('매일 2분, 양치가 되는 시간').waitFor(); await nav(page, '기록'); await at(page, '/record')
@@ -284,6 +298,13 @@ await step('오프라인', async () => {
 await step('홈에서 뒤로 가기', async () => {
   page = await restart(); await sleep(1000); sh('input keyevent 4')
   check('홈에서 뒤로 가기: 앱이 내려감', await until(() => !top().includes(PKG)))
+})
+await step('재부팅', async () => {
+  sh('am force-stop com.android.camera2'); adb('reboot'); await sleep(20_000); adb('wait-for-device')
+  await until(() => sh('getprop sys.boot_completed').trim() === '1', 5 * 60_000, 4000); await sleep(45_000)
+  sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard || true')
+  const alarms = await until(() => { const n = (sh('dumpsys alarm').match(new RegExp(`(RTC_WAKEUP|RTC) #\\d+: Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length; return n >= 28 && n }, 90_000, 5000)
+  check('재부팅 뒤 앱을 열지 않아도 알림 예약이 유지됨', alarms >= 28, `${alarms ?? 0}개`)
 })
 const crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => l.includes(`Process: ${PKG}`))
 check('디버그 앱 비정상 종료 없음', crashes().length === 0)

@@ -27,7 +27,7 @@ await page.getByRole('button', { name: '연간' }).tap(); await top('[aria-label
 await nav('기록'); await page.getByRole('tab', { name: '일지' }).waitFor(); await shot('4-diary')
 await page.getByRole('tab', { name: '통계' }).tap(); await top('[aria-labelledby=stats-brushing-heading]'); await shot('5-stats')
 await page.getByRole('link', { name: /건강 리포트/ }).tap(); await page.locator('article').waitFor(); await top('article', 80); await shot('6-report')
-await page.getByRole('button', { name: '뒤로 가기' }).tap(); await nav('건강'); await page.getByRole('link', { name: /양치 적응/ }).tap(); await shot('7-program')
+await page.getByRole('button', { name: '뒤로 가기' }).tap(); await nav('건강'); await page.getByRole('button', { name: '구강', exact: true }).tap(); await page.getByRole('link', { name: /양치 적응/ }).tap(); await shot('7-program')
 await page.getByRole('button', { name: '뒤로 가기' }).tap(); await nav('홈'); await page.getByRole('link', { name: /한 번 더 양치하기/ }).tap(); await page.getByRole('button', { name: '양치 시작하기' }).tap(); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(33_000); await shot('8-timer')
 // 그래픽 이미지 1024×500: 앱의 브랜드 색·치아 마크·글꼴만 사용
 const g = await (await browser.newContext({ viewport: { width: 1024, height: 500 } })).newPage()

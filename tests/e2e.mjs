@@ -467,7 +467,7 @@ await section('건강 화면', async () => {
     await page.locator(`main a[href="${href}"]`).first().waitFor()
   }
   check('건강 글 전체 열기·뒤로 가기', opened === links.length && opened >= 15, `${opened}편`)
-  await page.getByRole('link', { name: /양치 적응 프로그램/ }).tap(); await page.getByRole('checkbox').nth(2).tap()
+  await page.getByRole('button', { name: '구강', exact: true }).tap(); await page.getByRole('link', { name: /양치 적응 프로그램/ }).tap(); await page.getByRole('checkbox').nth(2).tap()
   check('적응 프로그램 단계 저장', (await dbUntil(page, (s) => s.programProgress.pet_a.length === 3)).programProgress.pet_a.join() === 'p1,p2,p3')
   await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')
   await page.getByRole('link', { name: /우리 동네/ }).tap()
@@ -477,7 +477,7 @@ await section('건강 화면', async () => {
   const kakao = await page.getByRole('link', { name: /카카오맵/ }).getAttribute('href')
   check('현 위치 허용 시 지도 링크 생성', naver.includes('126.8') && decodeURIComponent(kakao).includes('시흥시 동물병원'))
   await context.clearPermissions(); await page.getByRole('button', { name: '지우기' }).tap(); await page.getByRole('button', { name: '현 위치' }).tap()
-  await toast(page, '위치 권한이 없어요'); check('위치 거부 시 지역 입력 안내', true)
+  await toast(page, '위치를 확인하지 못했어요'); check('위치 거부 시 지역 입력 안내', true)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')
   await page.getByRole('link', { name: /상담 질문 준비/ }).tap(); await at(page, '/consult')
@@ -622,6 +622,44 @@ await section('키보드 입력', async () => {
   check('키보드가 떠도 입력칸과 저장 버튼이 그 위에 보임', save.y + save.height <= 500 && input.y > 0, `저장 버튼 아래쪽 ${Math.round(save.y + save.height)}px / 보이는 높이 500px`)
   await context.close()
 })
+await section('건강 카테고리·설정 아이콘', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  await nav(page, '건강'); await at(page, '/health')
+  const program = page.getByRole('link', { name: /양치 적응 프로그램/ }), wrong = []
+  const rows = { 구강: '구강 건강', 눈: '눈 건강', 피부: '피부 건강' }
+  const tabs = await page.locator('button[aria-pressed]').allInnerTexts()
+  for (let round = 0; round < 3; round += 1) for (const tab of [...tabs, ...[...tabs].reverse()]) {
+    await page.getByRole('button', { name: tab, exact: true }).tap()
+    const shown = (await program.count()) === 1
+    const labels = [...new Set((await page.locator('section[aria-labelledby=articles-heading] li span span:first-child').allInnerTexts()).map((t) => t.split(' · ')[0]))]
+    const heading = await page.locator('#articles-heading').innerText()
+    if (shown !== (tab === '구강') || (tab !== '전체' && (labels.length !== 1 || labels[0] !== heading)) || (rows[tab] && labels[0] !== rows[tab])) wrong.push(`${tab}:${shown}/${labels}/${heading}`)
+  }
+  check(`카테고리 ${tabs.length}개를 3회 왕복해도 해당 글·프로그램만 표시`, wrong.length === 0, wrong.slice(0, 4).join(' | ') || tabs.join('·'))
+  await page.goto(url); await nav(page, '건강'); check('다시 열면 전체에서 시작하고 프로그램 카드 없음', (await program.count()) === 0 && (await page.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')) === 'true')
+  await goSettings(page)
+  const icons = await page.evaluate(() => [...document.querySelectorAll('main section')].flatMap((s) => [...s.querySelectorAll(':scope > div > *')]).map((row) => { const chip = row.firstElementChild, svg = chip.querySelector('svg'), a = chip.getBoundingClientRect(), b = row.getBoundingClientRect(); return { name: row.innerText.split('\n')[0], ok: Boolean(svg) && svg.getBoundingClientRect().width === 19 && svg.getAttribute('stroke-width') === '2' && a.width === 40 && Math.round(a.left - b.left) === 16 && Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 1.5 } }))
+  check('설정의 모든 줄에 같은 크기·굵기·위치의 아이콘', icons.length >= 10 && icons.every((i) => i.ok), icons.filter((i) => !i.ok).map((i) => i.name).join() || `${icons.length}줄`)
+  await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/settings-icons.png`, fullPage: true })
+  await context.close()
+})
+await section('백업 안내', async () => {
+  const many = { ...LEGACY, brushSessions: Array.from({ length: 25 }, (_, i) => ({ ...LEGACY.brushSessions[0], id: `m${i}`, date: key(-i - 1) })) }
+  const { page, context } = await open({ seed: many })
+  await page.getByRole('link', { name: /기록 백업해 두기/ }).tap(); await at(page, '/settings'); await page.getByText('아직 백업한 적이 없어요').waitFor()
+  await exportBackup(page); await page.getByText(/마지막 백업 \d+월 \d+일/).waitFor()
+  await page.goto(url); check('기록이 쌓였는데 백업이 없으면 안내, 백업하면 사라짐', (await page.getByText('기록 백업해 두기').count()) === 0)
+  await context.close()
+  const few = await open({ seed: LEGACY }); check('기록이 적을 때는 안내하지 않음', (await few.page.getByText('기록 백업해 두기').count()) === 0); await few.context.close()
+})
+await section('자정을 넘긴 양치', async () => {
+  const seed = { ...LEGACY, brushSessions: [] }
+  const { page, context } = await open({ seed, clock: `${key()}T23:59:00+09:00` })
+  await page.getByRole('link', { name: '양치 시작하기' }).tap(); await at(page, '/brush'); await page.getByRole('button', { name: '양치 시작하기' }).tap(); await page.clock.runFor(125_000)
+  const s = await dbUntil(page, (d) => d.brushSessions.length === 1)
+  check('23:59에 시작해 자정을 넘기면 마친 날(다음 날)로 1번만 기록', s.brushSessions.length === 1 && s.brushSessions[0].date === key(1) && s.brushSessions[0].time === '00:01', `${s.brushSessions[0]?.date} ${s.brushSessions[0]?.time}`)
+  await context.close()
+})
 await section('배지', async () => {
   const run = (days) => days.map((d, i) => ({ ...LEGACY.brushSessions[0], id: `x${i}`, date: key(-d) }))
   for (const [name, days, text] of [
@@ -755,11 +793,13 @@ await section('접근성', async () => {
 
 // ---- 3. 모바일 화면 -------------------------------------------------------
 await section('모바일 화면', async () => {
-  for (const width of [320, 360, 412]) {
+  for (const width of [320, 360, 390, 412]) {
     const { page, context } = await open({ width, height: width === 320 ? 568 : 800, seed: LEGACY, insets: { top: 40, bottom: 24, topMax: 40, bottomMax: 24 } })
-    const wide = [], tiny = new Set()
+    const wide = [], tiny = new Set(), bars = []
     const visit = async (name) => {
       await page.waitForTimeout(500)
+      const bar = await page.evaluate(() => { const n = document.querySelector('nav[aria-label="주요 메뉴"]'); if (!n) return null; const out = [n, ...n.querySelectorAll('a')].map((el) => el.getBoundingClientRect()); return { ok: out.every((b) => b.left >= -0.5 && b.right <= innerWidth + 0.5 && b.width > 40) && Math.abs(out[0].left + out[0].right - innerWidth) < 1, tabs: out.length - 1 } })
+      if (bar) bars.push([name, bar.ok && bar.tabs === 5])
       const report = await page.evaluate(() => ({
         over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         small: [...document.querySelectorAll('button,a[href],input:not([type=file]),select,[role=switch]')].filter((el) => el.checkVisibility() && getComputedStyle(el, '::before').content !== '""' && !el.closest('.sr-only') && !el.className.includes?.('sr-only')).map((el) => [el.getAttribute('aria-label') || el.innerText.slice(0, 14).trim() || el.id, el.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.height < 36 || r.width < 31)).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`),
@@ -782,12 +822,14 @@ await section('모바일 화면', async () => {
     await nav(page, '촬영'); await at(page, '/check'); await visit('check')
     await nav(page, '건강'); await at(page, '/health'); await visit('health')
     for (const [link, path] of [[/양치 적응/, '/health/program'], [/우리 동네/, '/nearby'], [/상담 질문/, '/consult']]) {
+      if (path === '/health/program') await page.getByRole('button', { name: '구강', exact: true }).tap()
       await page.getByRole('link', { name: link }).tap(); await at(page, path); await visit(path.split('/').pop()); await page.goBack(); await at(page, '/health')
     }
     await nav(page, '우리집'); await at(page, '/ourhome'); await visit('ourhome')
     await page.getByRole('link', { name: '설정', exact: true }).tap(); await at(page, '/settings'); await visit('settings'); await page.goBack(); await at(page, '/ourhome')
     await page.getByRole('link', { name: '보리 정보 수정' }).tap(); await at(page, '/pets/edit'); await visit('pet-edit'); await page.goBack(); await at(page, '/ourhome')
     await nav(page, '홈'); await at(page, '/'); await page.getByRole('link', { name: '양치 시작하기' }).tap(); await at(page, '/brush'); await visit('brush')
+    check(`${width}px: 탭바 5개 메뉴가 모두 화면 안, 가운데 정렬`, bars.length >= 5 && bars.every(([, ok]) => ok), `${bars.length}개 화면`)
     check(`${width}px: 15개 화면에서 가로 넘침 없음`, wide.length === 0, wide.join(', '))
     check(`${width}px: 스마일 가든 칸(30px) 외에 작은 터치 요소 없음`, [...tiny].every((t) => t.includes('양치 ')), [...tiny].filter((t) => !t.includes('양치 ')).join(' / '))
     await context.close()

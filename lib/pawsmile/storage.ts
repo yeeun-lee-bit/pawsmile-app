@@ -1,5 +1,5 @@
 import { loadOldWebState, loadState, saveState } from './db'
-import { isValidDateKey, isValidTimeKey, pad2 } from './date'
+import { addDays, isValidDateKey, isValidTimeKey, pad2, todayKey } from './date'
 import { createId } from './id'
 import { PROGRAM_STEP_IDS } from './program'
 import { RECORD_TYPES } from './records'
@@ -333,7 +333,7 @@ export async function loadStoredData(): Promise<{ data: AppData; status: LoadSta
 export function clearLegacyData(): void {
   try {
     for (const key of Object.keys(window.localStorage)) {
-      if (key === STORAGE_KEY || key.startsWith(`${STORAGE_KEY}.recovery.`)) {
+      if (key === STORAGE_KEY || key === BACKUP_KEY || key.startsWith(`${STORAGE_KEY}.recovery.`)) {
         window.localStorage.removeItem(key)
       }
     }
@@ -368,4 +368,31 @@ export function parseBackup(text: string): AppData | null {
 
 export function backupFileName(now = new Date()): string {
   return `pawsmile-backup-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.json`
+}
+
+const BACKUP_KEY = 'pawsmile.lastBackup'
+
+/** 백업을 내보낸 날. 기록 자체가 아니라 안내에만 쓰므로 기록 데이터와 따로 둔다. */
+export function markBackup(): void {
+  try {
+    window.localStorage.setItem(BACKUP_KEY, todayKey())
+  } catch {
+    // 저장하지 못해도 백업 파일에는 영향이 없다.
+  }
+}
+
+export function lastBackupDate(): string | null {
+  try {
+    const value = window.localStorage.getItem(BACKUP_KEY)
+    return isValidDateKey(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+/** 기록이 쌓였는데(20개 이상) 30일 넘게 백업하지 않았을 때만 안내한다. */
+export function shouldSuggestBackup(data: AppData, today = todayKey()): boolean {
+  if (data.brushSessions.length + data.records.length + data.smilePhotos.length < 20) return false
+  const last = lastBackupDate()
+  return !last || last < addDays(today, -30)
 }

@@ -47,13 +47,14 @@ export function NearbyClient() {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({ lat: position.coords.latitude, lng: position.coords.longitude })
+        // 동네를 찾는 데는 약 1km 단위면 충분하므로, 지도에 넘기기 전에 소수 둘째 자리로 줄인다.
+        setCoords({ lat: Number(position.coords.latitude.toFixed(2)), lng: Number(position.coords.longitude.toFixed(2)) })
         setLocating(false)
         notify('현재 위치를 확인했어요. 지도에서 검색어로 이어집니다.')
       },
       () => {
         setLocating(false)
-        notify('위치 권한이 없어요. 지역 이름을 직접 입력해 주세요.')
+        notify('위치를 확인하지 못했어요. 지역 이름을 직접 입력해 주세요.')
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
     )

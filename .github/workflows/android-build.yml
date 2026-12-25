@@ -72,6 +72,7 @@ jobs:
           ./gradlew --no-daemon assembleDebug
           mkdir -p "$RUNNER_TEMP/apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/pawsmile-debug.apk"
+          ls -l "$RUNNER_TEMP/apk/pawsmile-debug.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: pawsmile-debug-apk
@@ -161,10 +162,19 @@ jobs:
           retention-days: 90
 
   device:
-    name: Android 에뮬레이터 시험
+    name: Android 에뮬레이터 시험 (API ${{ matrix.api }})
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 36
+            script: node tests/device.mjs apk/pawsmile-debug.apk apk/debug-v2.apk apk/release-throwaway.apk
+          # 오래된 WebView. 최신 CSS를 모르는 기기에서 탭바·스위치가 어긋나지 않는지 본다.
+          - api: 33
+            script: node tests/device-legacy.mjs apk/pawsmile-debug.apk
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -188,17 +198,17 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: node tests/device.mjs apk/pawsmile-debug.apk apk/debug-v2.apk apk/release-throwaway.apk
+          script: ${{ matrix.script }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: device-results
+          name: device-results-api${{ matrix.api }}
           path: device-results
           retention-days: 14

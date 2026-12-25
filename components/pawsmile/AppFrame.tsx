@@ -50,7 +50,7 @@ function Toast({
   return (
     <div
       className={cn(
-        'pointer-events-none fixed left-1/2 z-[110] flex w-full max-w-[430px] -translate-x-1/2 justify-center px-5',
+        'pointer-events-none fixed inset-x-0 z-[110] mx-auto flex w-full max-w-[430px] justify-center px-5',
         isTab
           ? 'bottom-[calc(5.9rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
