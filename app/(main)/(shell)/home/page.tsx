@@ -1,4 +1,5 @@
 'use client'
+import { WelcomeMusic } from '@/components/paw-audio'
 import Link from 'next/link'
 import { Bell, Check, ChevronRight, Plus, Timer } from 'lucide-react'
 import { PetAvatar } from '@/components/ui/kit'
@@ -16,7 +17,7 @@ export default function HomePage() {
  const streak=pet?currentStreak(state,pet.id,today):0
  const days=pet?habitRange(state,pet.id,7,today):Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {key:[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),done:false,isToday:i===6}})
  return <main className="safe-top min-h-full bg-white px-5 pb-8 text-[#24372c]">
- <header className="flex items-center justify-between pb-5"><span className="text-3xl font-bold tracking-tight text-forest">pawsmile.</span><Link href="/my/notifications" aria-label={tr("알림 설정 열기")} className="grid size-11 place-items-center"><Bell className="size-6" strokeWidth={1.7}/></Link></header>
+ <header className="flex items-center justify-between pb-5"><span className="text-3xl font-bold tracking-tight text-forest">pawsmile.</span><div className="flex items-center"><WelcomeMusic/><Link href="/my/notifications" aria-label={tr("알림 설정 열기")} className="grid size-11 place-items-center"><Bell className="size-6" strokeWidth={1.7}/></Link></div></header>
  <p className="text-sm text-[#64766a]">{fullDateLabel(new Date())}</p>
  <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight">{tr("오늘도 건강한 미소를.")}</h1>
  <p className="mt-2 text-sm text-[#64766a]">{pet?pet.name+" · "+tr("함께하는 건강한 하루"):tr("우리 아이와 함께하는 건강한 하루")}</p>

@@ -1,5 +1,7 @@
 'use client'
 
+import { Wheel } from '@/components/wheel'
+import { tick } from '@/components/paw-audio'
 import { compressImage } from '@/lib/image'
 import { useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
@@ -174,52 +176,20 @@ export function PetForm({
         <button type="button" onClick={()=>setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen} className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border text-sm font-semibold">{pickerOpen?tr("선택 닫기"):tr("견종 목록에서 선택")}</button>
         {pickerOpen&&<div className="mt-2 rounded-2xl border bg-card p-3">
         <div className="flex gap-1 overflow-x-auto pb-2">{['',...initials].map(ch=><button type="button" key={ch} aria-pressed={letter===ch} onClick={()=>setLetter(ch)} className={cn("min-h-10 min-w-10 shrink-0 rounded-lg border px-2 text-sm",letter===ch?"bg-forest text-white":"bg-card")}>{ch||tr("전체")}</button>)}</div>
-        <div className="relative"><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[88px] h-11 rounded-xl bg-secondary"/><div key={letter} className="relative h-[220px] snap-y snap-mandatory overflow-y-auto py-[88px] text-center" onScroll={e=>{const el=e.currentTarget;const items=el.querySelectorAll<HTMLButtonElement>('button');const item=items[Math.round(el.scrollTop/44)];if(item?.dataset.breed)setBreed(item.dataset.breed)}}>{[...new Set(BREED_NAMES.filter(([ko])=>!letter||initialOf(ko)===letter).map(([ko,en])=>getLocale()==='en'?en:ko))].sort((a,b)=>a.localeCompare(b,getLocale()==='en'?'en':'ko')).map(b=><button key={b} data-breed={b} type="button" onClick={e=>{setBreed(b);e.currentTarget.scrollIntoView({block:'center',behavior:'smooth'})}} className={cn("block h-11 w-full snap-center truncate px-2 text-base",breed===b?"font-bold text-forest":"text-muted-foreground")}>{b}</button>)}</div></div>
+        <div className="relative"><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[88px] h-11 rounded-xl bg-secondary"/><div key={letter} className="relative h-[220px] snap-y snap-mandatory overflow-y-auto py-[88px] text-center" onScroll={e=>{const el=e.currentTarget;const items=el.querySelectorAll<HTMLButtonElement>('button');const item=items[Math.round(el.scrollTop/44)];if(item?.dataset.breed&&item.dataset.breed!==breed){tick();setBreed(item.dataset.breed)}}}>{[...new Set(BREED_NAMES.filter(([ko])=>!letter||initialOf(ko)===letter).map(([ko,en])=>getLocale()==='en'?en:ko))].sort((a,b)=>a.localeCompare(b,getLocale()==='en'?'en':'ko')).map(b=><button key={b} data-breed={b} type="button" onClick={e=>{setBreed(b);e.currentTarget.scrollIntoView({block:'center',behavior:'smooth'})}} className={cn("block h-11 w-full snap-center truncate px-2 text-base",breed===b?"font-bold text-forest":"text-muted-foreground")}>{b}</button>)}</div></div>
         <button type="button" onClick={()=>setPickerOpen(false)} className="mt-2 min-h-11 w-full rounded-xl bg-forest text-white">{tr("선택 완료")}</button></div>}
       </Field>
       <Field label={tr("반려견 크기")} hint={tr("선택")}>
         <div className="grid grid-cols-3 gap-2">{(['small','medium','large'] as const).map((s,i)=><button type="button" key={s} aria-pressed={size===s} onClick={()=>setSize(s)} className={cn("min-h-12 rounded-xl border text-sm font-semibold",size===s?"bg-forest text-white":"bg-card")}>{tr(["소형견","중형견","대형견"][i])}</button>)}</div>
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        
-        <Field label={tr("생일")} htmlFor="pet-birthDate" required error={errors.birthDate}>
-          
-          <Input
-            id="pet-birthDate"
-            type="date"
-            value={birthDate}
-            max={todayKey()}
-            min="1990-01-01"
-            onChange={(event) => setBirthDate(event.target.value)}
-            aria-invalid={Boolean(errors.birthDate)}
-            className="px-3"
-          />
-        </Field>
-        <Field label={tr("몸무게")} htmlFor="pet-weight" error={errors.weight} hint={tr("선택")}>
-          
-          <div className="relative">
-            
-            <Input
-              id="pet-weight"
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min="0"
-              value={weight}
-              onChange={(event) => setWeight(event.target.value)}
-              placeholder={unit === 'lb' ? '9.3' : '4.2'}
-              aria-invalid={Boolean(errors.weight)}
-              className="pr-9"
-            />
-            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12.5px] text-muted-foreground">
-              
-              {unit}
-            </span>
-          </div>
-        </Field>
-      </div>
-
+      <Field label={tr("생일")} required error={errors.birthDate}>
+      <button type="button" className="text-sm text-primary" onClick={()=>setBirthDate(todayKey())}>{birthDate||tr("생일 선택")}</button>
+      <div className="flex gap-1">{[0,1,2].map(i=>{const parts=(birthDate||todayKey()).split('-');const y=Number(parts[0]),m=Number(parts[1]);const max=i===0?new Date().getFullYear()-1989:i===1?12:new Date(y,m,0).getDate();const items=Array.from({length:max},(_,j)=>i===0?String(1990+j):String(j+1).padStart(2,'0'));return <Wheel key={i} label={['년','월','일'][i]} items={items} value={parts[i]} onChange={v=>{parts[i]=v;parts[2]=String(Math.min(Number(parts[2]),new Date(Number(parts[0]),Number(parts[1]),0).getDate())).padStart(2,'0');setBirthDate(parts.join('-'))}}/>})}</div>
+      </Field>
+      <Field label={tr("몸무게")} error={errors.weight} hint={tr("선택")}>
+      <div className="flex items-center gap-2"><Wheel label={unit} items={Array.from({length:unit==='lb'?265:121},(_,i)=>String(i))} value={String(Math.floor(Number(weight)||0))} onChange={v=>setWeight(v+'.'+String(Math.round((Number(weight)||0)*10)%10))}/><span>.</span><Wheel label="0.1" items={Array.from({length:10},(_,i)=>String(i))} value={String(Math.round((Number(weight)||0)*10)%10)} onChange={v=>setWeight(String(Math.floor(Number(weight)||0))+'.'+v)}/></div><button type="button" className="text-sm text-primary" onClick={()=>setWeight('')}>{weight?weight+' '+unit+' · '+tr("입력 지우기"):tr("미입력")}</button>
+      </Field>
       <Field label={tr("성별")}>
         
         <Segmented<Sex>
