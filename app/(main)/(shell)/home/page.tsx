@@ -58,23 +58,22 @@ export default function HomePage() {
   const todayK = todayKey()
 
   if (!pet) {
-    return <div className="safe-top space-y-5 px-5 pb-8">
-      <header className="flex items-center justify-between"><span className="flex items-center gap-2 text-lg font-bold tracking-tight text-forest"><PawPrint className="size-5"/>PAWSMILE</span><Link href="/my/notifications" aria-label="알림"><Bell className="size-5"/></Link></header>
-      <Link href="/onboarding" className="relative flex min-h-36 items-center overflow-hidden rounded-2xl bg-forest p-5 text-cream">
-        <div className="relative z-10 w-[65%]"><p className="text-xs font-medium text-cream/80">{tr("매일 함께하는 건강관리")}</p><h1 className="mt-2 text-xl font-bold leading-snug">{tr("우리 아이의 건강한 하루")}</h1><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold">{tr("반려견 등록하기")}<ChevronRight className="size-4"/></span></div>
-        <img src="/images/pet-miru.png" alt="" className="absolute right-0 top-0 h-full w-[38%] object-cover"/>
-      </Link>
-      <section><h2 className="mb-3 text-lg font-bold">{tr("건강관리")}</h2><div className="grid grid-cols-3 gap-y-5 gap-x-2">
-      {[
+    return <div className="safe-top space-y-6 bg-white px-5 pb-8 text-[#24372c]">
+      <header className="flex items-center justify-between"><span className="text-2xl font-bold tracking-tight text-forest">pawsmile.</span><div className="flex gap-4"><Link href="/my/notifications" aria-label="알림"><Bell className="size-6"/></Link><Link href="/my" aria-label="설정"><PawPrint className="size-6"/></Link></div></header>
+      <Link href="/onboarding" className="flex items-center gap-3"><span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-[#eef3ed]"><img src="/images/pet-miru.png" alt="" className="size-full object-cover"/></span><span className="flex-1"><strong className="block text-base">{tr("우리 아이의 건강한 일상")}</strong><span className="text-sm text-muted-foreground">{tr("반려견 프로필 추가하기")}</span></span><Plus className="size-6"/></Link>
+      <Link href="/records/brush" className="relative flex min-h-36 items-center overflow-hidden rounded-2xl bg-[#eaf2eb] p-4"><div className="relative z-10 w-[65%]"><p className="text-xs font-bold text-forest">DAILY CARE</p><h1 className="mt-2 text-xl font-bold leading-snug">{tr("오늘도 건강한 미소!")}</h1><p className="mt-1 text-sm">{tr("하루 2분, 양치 습관 만들기")}</p><span className="mt-3 inline-flex items-center text-sm font-bold text-forest">{tr("양치 시작하기")}<ChevronRight className="size-4"/></span></div><img src="/images/pet-miru.png" alt="" className="absolute right-0 top-0 h-full w-[35%] object-cover"/></Link>
+      <section><div className="grid grid-cols-4 gap-x-1 gap-y-5">{[
       {icon:Timer,title:tr("양치"),href:"/records/brush"},
       {icon:Camera,title:tr("구강 사진"),href:"/capture"},
-      {icon:ClipboardList,title:tr("건강 기록"),href:"/records/observations"},
-      {icon:CalendarDays,title:tr("진료 이력"),href:"/records/treatments"},
+      {icon:ClipboardList,title:tr("건강 기록"),href:"/records"},
+      {icon:CalendarDays,title:tr("병원 찾기"),href:"/assistant#hospitals"},
       {icon:Sparkles,title:tr("AI 상담"),href:"/assistant"},
-      {icon:PawPrint,title:tr("케어 가이드"),href:"/care"},
-      ].map(item=><Link key={item.href} href={item.href} className="flex flex-col items-center gap-2 text-center"><span className="grid size-14 place-items-center rounded-2xl bg-secondary text-forest"><item.icon className="size-6" strokeWidth={1.7}/></span><span className="text-sm font-semibold">{item.title}</span></Link>)}
-      </div></section>
-      <section className="space-y-3"><h2 className="text-lg font-bold">{tr("우리 아이에게 필요한 정보")}</h2><Link href="/assistant" className="flex items-center gap-3 rounded-2xl border bg-card p-4"><span className="grid size-12 place-items-center rounded-xl bg-secondary text-forest"><Sparkles/></span><span className="flex-1"><strong className="block text-base">{tr("AI 건강 상담")}</strong><span className="text-xs text-muted-foreground">{tr("건강 고민을 질문으로 정리해 보세요")}</span></span><ChevronRight className="size-4"/></Link><Link href="/assistant#hospitals" className="flex items-center gap-3 rounded-2xl border bg-card p-4"><span className="grid size-12 place-items-center rounded-xl bg-secondary text-forest"><CalendarDays/></span><span className="flex-1"><strong className="block text-base">{tr("동물병원 찾기")}</strong><span className="text-xs text-muted-foreground">{tr("치과 · 노령견 · 안과 · 응급")}</span></span><ChevronRight className="size-4"/></Link></section>
+      {icon:PawPrint,title:tr("건강관리"),href:"/care"},
+      {icon:Eye,title:tr("눈 건강"),href:"https://map.naver.com/p/search/"+encodeURIComponent("동물병원 안과 백내장")},
+      {icon:Check,title:tr("케어 가이드"),href:"/care/learn"},
+      ].map(item=><Link key={item.title} href={item.href} className="flex min-w-0 flex-col items-center gap-2 text-center"><span className="grid size-12 place-items-center rounded-2xl bg-[#f1f5f1] text-forest"><item.icon className="size-6" strokeWidth={1.7}/></span><span className="text-xs font-semibold leading-snug">{item.title}</span></Link>)}</div></section>
+      <section className="border-t pt-5"><h2 className="mb-3 text-lg font-bold">{tr("우리 아이 건강 주치의 찾기")}</h2><div className="grid grid-cols-3 gap-2">{["치과·구강","노령견","안과·백내장"].map(name=><a key={name} href={"https://map.naver.com/p/search/"+encodeURIComponent("동물병원 "+name)} target="_blank" rel="noopener noreferrer" className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-[#f5f7f5] p-2 text-center text-xs font-semibold"><CalendarDays className="size-5 text-forest"/>{tr(name)}</a>)}</div></section>
+      <section><h2 className="mb-3 text-lg font-bold">{tr("오늘의 건강 이야기")}</h2><Link href="/care/learn" className="flex items-center gap-3 rounded-xl border p-3"><img src="/images/pet-miru.png" alt="" className="size-16 rounded-lg object-cover"/><span className="flex-1"><strong className="block text-sm">{tr("반려견 양치, 언제부터 시작할까요?")}</strong><span className="text-xs text-muted-foreground">{tr("구강 건강 가이드")}</span></span><ChevronRight className="size-4"/></Link></section>
     </div>
   }
 
