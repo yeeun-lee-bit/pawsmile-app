@@ -1,20 +1,21 @@
 # 출시 가이드
 
-## 1. 출시 전에 직접 정해야 하는 값
+## 1. 확정된 값과 남은 값
 
-| 항목 | 현재 상태 | 바꿀 곳 |
+| 항목 | 상태 | 위치 |
 |---|---|---|
-| **앱 ID** | 미정. 임시값 `com.example.pawsmile` | `android/gradle.properties`의 `pawsmile.applicationId` 한 줄 |
-| 문의 이메일 | 원본의 `hello@pawsmile.app`. 실제 수신 여부 미확인 | `lib/pawsmile/appInfo.ts` |
-| 처리방침 시행일 | 원본의 2026년 1월 1일 | `components/pawsmile/LegalSheets.tsx` |
-| 운영자 이름 | 미정 | `store/privacy-policy.html` |
+| 앱 ID | 확정 `com.lystudio.pawsmile` | `android/gradle.properties` |
+| 버전 | 확정 1.0.0 (버전 코드 1) | `android/gradle.properties` |
+| 문의 이메일 | **미정.** 앱에는 표시하지 않음 | `lib/pawsmile/appInfo.ts`의 `CONTACT_EMAIL` |
+| 운영자 이름 | **미정** | `store/privacy-policy.html` |
+| 처리방침 시행일 | 앱에는 원본의 2026년 1월 1일. **게시일로 변경 필요** | `components/pawsmile/LegalSheets.tsx`, `store/privacy-policy.html` |
 
-앱 ID는 Google Play에 한 번 올리면 바꿀 수 없습니다. 임시값인 동안에는 서명된 출시 빌드가 일부러 실패합니다.
+이메일을 `CONTACT_EMAIL`에 넣으면 설정의 '개발자 문의'와 처리방침에 자동으로 나타납니다.
 
 ## 2. GitHub에서 빌드
 
-1. 새 저장소 또는 새 브랜치 `release/pawsmile-1.0.0`에 이 소스를 올립니다. 기존 `main`에는 병합하지 않아도 됩니다.
-2. push하면 **Actions > Android 빌드 (APK · AAB)** 가 실행됩니다.
+1. `release/pawsmile-1.0.0` 브랜치에 push하면 **Actions > Android 빌드 (APK · AAB)** 가 실행됩니다.
+2. 기능 테스트 → APK·AAB 빌드 → Android 에뮬레이터 시험 순서로 진행됩니다.
 3. 끝나면 실행 결과 화면 아래 **Artifacts**에서 내려받습니다.
 
 | 파일 묶음 | 용도 |
@@ -23,9 +24,10 @@
 | `pawsmile-release-UNSIGNED` | 빌드 확인용. 설치·업로드 불가 (Secrets가 없을 때) |
 | `pawsmile-release-signed` | 서명된 APK와 Google Play에 올릴 AAB (Secrets가 있을 때) |
 | `test-results` | 기능 테스트 결과와 화면 사진 |
+| `device-results` | 에뮬레이터 시험 결과와 화면 사진 |
+| `internal-device-test-files` | 자동 시험용. 사용하지 않음 (하루 뒤 삭제) |
 
 - 테스트용 APK는 빌드마다 서명이 달라, 새 버전을 설치하려면 이전 것을 지워야 할 수 있습니다. 지우면 기록도 사라지니 먼저 백업하세요.
-- 공개 저장소에서는 Artifacts를 다른 GitHub 사용자도 받을 수 있습니다.
 
 ## 3. 서명 키와 Secrets
 
@@ -84,3 +86,19 @@ base64 -i pawsmile-upload.jks | pbcopy
 6. 새 파일을 올릴 때마다 `android/gradle.properties`의 `pawsmile.versionCode`를 1씩 올립니다.
 
 새 앱은 Android 16(API 36) 이상을 대상으로 해야 하며, 이 프로젝트는 API 37로 설정되어 있습니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/11926878))
+
+## 6. `main` 병합 전에 해결할 것
+
+지금 `main`(dentipet.vercel.app)은 이 앱과 **저장 형식이 다른 별개의 앱**입니다.
+
+| | 기존 `main` | 1.0.0 |
+|---|---|---|
+| 브라우저 저장소 | IndexedDB `pawsmile` | IndexedDB `pawsmile-main` |
+| 데이터 구조 | 양치·사진 점수·관찰·진료·훈련·건강 5종·체크리스트 | 양치·사진·기록 9종·적응 단계 |
+| 언어 | 한국어·영어 | 한국어 |
+| 백업 파일 | 서로 가져올 수 없음 | 서로 가져올 수 없음 |
+
+- 병합해 같은 주소에 배포하면 기존 웹 사용자의 기록은 지워지지는 않지만 **화면에 보이지 않습니다.**
+- 기존 서비스 워커(`sw.js`)가 옛 화면을 계속 보여줄 수도 있습니다.
+- Android 앱은 새로 설치되는 앱이라 이 문제와 무관합니다.
+- 병합하려면 먼저 옛 데이터 변환 기능을 만들거나, 웹은 기존 앱을 유지해야 합니다.
