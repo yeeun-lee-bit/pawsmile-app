@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import {
   Bell,
+  CalendarDays,
+  ClipboardList,
   Camera,
   Check,
   ChevronRight,
@@ -259,12 +261,30 @@ export default function HomePage() {
         </Link>
       </div>
 
+      <section className="px-5 pt-4" aria-label="빠른 메뉴">
+        <h2 className="mb-3 text-xl font-bold">{tr("구강관리")}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            {icon:Timer,title:tr("2분 양치"),desc:todayLog ? tr("완료") : tr("시작"),href:"/records/brush",tone:"bg-[#e2eddf] text-[#25452c]"},
+            {icon:Camera,title:tr("구강 사진"),desc:tr("촬영"),href:"/capture",tone:"bg-[#f4e4d5] text-[#704321]"},
+            {icon:ClipboardList,title:tr("잇몸 상태 관찰"),desc:tr("기록"),href:"/records/observations",tone:"bg-[#e3eaf5] text-[#344c75]"},
+            {icon:CalendarDays,title:tr("진료 이력"),desc:tr("일정 추가"),href:"/records/treatments",tone:"bg-[#eee4f2] text-[#684775]"},
+          ].map(item => <Link key={item.href} href={item.href} className={cn("relative flex min-h-[108px] flex-col items-start justify-between rounded-2xl p-4",item.tone)}><item.icon className="size-7" aria-hidden="true"/><span><span className="block text-[16px] font-bold">{item.title}</span><span className="text-[13px]">{item.desc}</span></span><ChevronRight className="absolute right-3 top-4 size-4"/></Link>)}
+        </div>
+        <div className="mt-4 rounded-2xl bg-forest p-4 text-cream">
+          <div className="flex items-center gap-2"><Sparkles className="size-5"/><h2 className="font-bold">{tr("맞춤 케어 플래너")}</h2></div>
+          <p className="mt-2 text-[14px]">{pet.name} · {missionDone}/{missions.length} {tr("완료")}</p>
+          <p className="mt-1 text-[14px]">{missions.find(m=>!m.done)?.caption ?? tr("오늘의 양치를 마쳤어요")}</p>
+          <Link href={missions.find(m=>!m.done)?.href ?? "/care"} className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-cream font-bold text-forest">{missions.find(m=>!m.done)?.title ?? tr("전체보기")}<ChevronRight className="size-4"/></Link>
+          <Link href="/records/vet-report" className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-cream/40 text-sm font-semibold">{tr("진료 기록 리포트")}</Link>
+        </div>
+      </section>
       {/* Hero: pet + today's brushing mission + streak */}
       <section className="px-5 pt-3" aria-label={tr("오늘의 미션")}>
         
         <div className="overflow-hidden rounded-[2rem] bg-forest text-cream shadow-[0_26px_44px_-30px_rgba(29,49,37,0.75)]">
           
-          <div className="relative h-[252px]">
+          <div className="relative h-[164px]">
             
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -293,7 +313,7 @@ export default function HomePage() {
                 
                 <p className="text-[10.5px] font-medium tracking-[0.2em] text-cream/70">
                   
-                  TODAY&apos;S PAW
+                  {tr("오늘의 반려견")}
                 </p>
                 <p className="mt-0.5 text-[32px] font-bold leading-none tracking-tight">
                   

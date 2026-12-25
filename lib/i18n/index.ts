@@ -12,8 +12,7 @@ export function getLocale(): Locale {
   } catch {
     // 저장소를 쓸 수 없으면 기기 언어를 따릅니다.
   }
-  const first = navigator.languages?.[0] ?? navigator.language ?? 'ko'
-  return first.toLowerCase().startsWith('ko') ? 'ko' : 'en'
+  return 'ko'
 }
 
 /** 한국어 원문을 키로 씁니다. 번역이 없으면 원문을 그대로 보여 줍니다. */
