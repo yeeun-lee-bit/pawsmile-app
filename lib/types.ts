@@ -7,6 +7,7 @@ export interface Pet {
   breed: string
   /** YYYY-MM-DD */
   birthDate: string
+  size?: 'small' | 'medium' | 'large'
   weightKg?: number
   sex: Sex
   avatar: string

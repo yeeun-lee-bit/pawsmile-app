@@ -87,9 +87,10 @@ export default function OnboardingPage() {
       breed: draft.breed,
       birthDate: draft.birthDate,
       sex: draft.sex ?? 'female',
-      avatar: draft.avatar ?? '/images/pet-miru.png',
+      avatar: draft.avatar ?? '/images/avatar-dog-1.svg',
       concerns: draft.concerns ?? concerns,
       weightKg: draft.weightKg,
+      size: draft.size,
     })
     actions.updateSettings({
       brushingReminder: reminderOn,
@@ -305,7 +306,7 @@ export default function OnboardingPage() {
                   
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={draft.avatar ?? '/images/pet-miru.png'}
+                    src={draft.avatar ?? '/images/avatar-dog-1.svg'}
                     alt={tr("{0} 프로필 사진", [draft.name])}
                     className="size-full object-cover"
                   />

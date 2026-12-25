@@ -6,7 +6,7 @@ import { ImagePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ChipToggle, Field, Segmented } from '@/components/ui/kit'
-import { AVATAR_PRESETS, BREEDS, CONCERNS } from '@/lib/content'
+import { CONCERNS } from '@/lib/content'
 import { todayKey } from '@/lib/dates'
 import type { NewPetInput, Pet, Sex } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -25,6 +25,10 @@ interface PetFormProps {
   onSubmit: (input: NewPetInput) => void
 }
 
+const AVATAR_PRESETS = Array.from({length:6},(_,i)=>`/images/avatar-dog-${i+1}.svg`)
+const initials = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('')
+const allInitials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+function initialOf(s:string){const n=s.charCodeAt(0)-44032;return n>=0&&n<11172?allInitials[Math.floor(n/588)].replace('ㄲ','ㄱ').replace('ㄸ','ㄷ').replace('ㅃ','ㅂ').replace('ㅆ','ㅅ').replace('ㅉ','ㅈ'):''}
 export function PetForm({
   mode,
   initial,
@@ -38,6 +42,8 @@ export function PetForm({
   const [avatar, setAvatar] = useState(initial?.avatar ?? AVATAR_PRESETS[0])
   const [name, setName] = useState(initial?.name ?? '')
   const [breed, setBreed] = useState(initial?.breed ?? '')
+  const [letter,setLetter]=useState('')
+  const [size,setSize]=useState<Pet['size']>(initial?.size)
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '')
   const [sex, setSex] = useState<Sex>(initial?.sex ?? 'female')
   const { state } = useApp()
@@ -104,6 +110,7 @@ export function PetForm({
     onSubmit({
       name: trimmedName,
       breed: breed.trim(),
+      size,
       birthDate,
       sex,
       avatar,
@@ -119,7 +126,7 @@ export function PetForm({
       <div>
         
         <p className="text-[12.5px] font-semibold text-foreground">{tr("프로필 사진")}</p>
-        <div className="no-scrollbar mt-2.5 flex items-center gap-2.5 overflow-x-auto pb-1">
+        <div className="mt-2.5 flex flex-wrap items-center gap-3 pb-1">
           
           {AVATAR_PRESETS.map((src, i) => (
             <button
@@ -201,26 +208,11 @@ export function PetForm({
             <option key={en} value={getLocale() === 'en' ? en : ko} />
           ))}
         </datalist>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          
-          {BREEDS.map((b) => (
-            <button
-              key={b}
-              type="button"
-              onClick={() => setBreed(b)}
-              aria-pressed={breed === b}
-              className={cn(
-                'rounded-full border px-3 py-1.5 text-[12px] font-medium transition',
-                breed === b
-                  ? 'border-primary bg-secondary text-secondary-foreground'
-                  : 'border-border bg-card text-muted-foreground hover:border-sage-300 hover:text-foreground',
-              )}
-            >
-              
-              {b}
-            </button>
-          ))}
-        </div>
+        <div className="mt-3 flex flex-wrap gap-1">{['',...initials].map(ch=><button type="button" key={ch} aria-pressed={letter===ch} onClick={()=>setLetter(ch)} className={cn("min-h-10 min-w-10 rounded-lg border px-2 text-sm",letter===ch?"bg-forest text-white":"bg-card")}>{ch||tr("전체")}</button>)}</div>
+        <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border p-2"><div className="grid grid-cols-2 gap-1">{[...new Set([...BREED_NAMES.filter(([ko])=>!letter||initialOf(ko)===letter).map(([ko,en])=>getLocale()==='en'?en:ko),...(!letter?[tr("믹스견")]:[])])].sort((a,b)=>a.localeCompare(b,getLocale()==='en'?'en':'ko')).map(b=><button key={b} type="button" aria-pressed={breed===b} onClick={()=>setBreed(b)} className={cn("min-h-11 break-words rounded-lg px-2 text-left text-sm",breed===b?"bg-secondary font-bold":"hover:bg-muted")}>{b}</button>)}</div></div>
+      </Field>
+      <Field label={tr("반려견 크기")} hint={tr("선택")}>
+        <div className="grid grid-cols-3 gap-2">{(['small','medium','large'] as const).map((s,i)=><button type="button" key={s} aria-pressed={size===s} onClick={()=>setSize(s)} className={cn("min-h-12 rounded-xl border text-sm font-semibold",size===s?"bg-forest text-white":"bg-card")}>{tr(["소형견","중형견","대형견"][i])}</button>)}</div>
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
