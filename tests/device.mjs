@@ -17,8 +17,10 @@ function check(name, ok, info = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info !== '' ? ` — ${info}` : ''}`)
 }
 async function step(name, fn) {
+  if (results[1] && !results[1].ok && results.length < 4 && results.length > 1 && name !== '설치·첫 실행') return
   try { await fn() } catch (error) {
     shot(`fail-${results.length}`)
+    await diagnose()
     check(`${name}: 끝까지 실행`, false, String(error.message).split('\n').slice(0, 3).join(' | '))
   }
 }
@@ -75,11 +77,21 @@ try { adb('uninstall', PKG) } catch {}
 adb('logcat', '-c')
 
 let page
+let diagnosed = 0
+/** 실패한 순간의 상태를 로그에 남긴다. */
+async function diagnose() {
+  if ((diagnosed += 1) > 3) return
+  console.log('--- 진단:', top().trim())
+  try { console.log(await Promise.race([page.evaluate(() => `${location.href} hidden=${document.hidden} ready=${document.readyState}\n${document.body.innerText.slice(0, 400)}\n${document.body.innerHTML.length}`), sleep(5000).then(() => '페이지 응답 없음')])) } catch (error) { console.log(String(error.message).split('\n')[0]) }
+  console.log([...new Set((ui().match(/text="[^"]+"/g) ?? []))].slice(0, 25).join(' '))
+  console.log(adb('logcat', '-d').split('\n').filter((l) => /Capacitor|chromium|AndroidRuntime|crash|lowmemory|ANR|Process: /i.test(l)).slice(-60).map((l) => l.slice(0, 400)).join('\n'))
+}
 await step('설치·첫 실행', async () => {
   adb('install', debugApk)
   page = await open()
   check('APK 설치·첫 실행', await page.getByText('우리 아이의 미소를').isVisible(), await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0]))
   await sleep(1500); shot('01-onboarding')
+  await page.getByRole('button', { name: '건너뛰기' }).waitFor()
   await page.getByRole('button', { name: '건너뛰기' }).click()
   await page.getByRole('link', { name: '우리 아이를 등록하고 사진을 올려보세요' }).click(); await at(page, '/pets/new')
   await page.getByLabel('이름').fill('보리'); await page.getByRole('button', { name: '오트 캐릭터' }).or(page.locator('[aria-label$="캐릭터"]').first()).first().click()
@@ -188,6 +200,8 @@ await step('홈에서 뒤로 가기', async () => {
 })
 const crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => l.includes(`Process: ${PKG}`))
 check('디버그 앱 비정상 종료 없음', crashes().length === 0)
+
+if (results.filter((r) => !r.ok).length > 6) { writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d')); process.exit(1) }
 
 // 출시 빌드는 코드 축소(R8)를 거치고 웹 디버깅이 막혀 있어, 사람처럼 화면만 보고 조작한다.
 await step('출시 빌드', async () => {
