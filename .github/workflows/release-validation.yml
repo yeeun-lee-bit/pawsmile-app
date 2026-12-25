@@ -1,0 +1,22 @@
+name: PAWSMILE release validation
+on:
+  push:
+    branches: [release/pawsmile]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check:i18n
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm run build
