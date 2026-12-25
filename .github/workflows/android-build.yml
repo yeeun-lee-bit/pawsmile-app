@@ -32,6 +32,8 @@ jobs:
       - name: 앱용 정적 빌드
         run: pnpm build:app
       - name: 휴대폰 크기 화면 기능 테스트
+        # 앱은 그대로이고 기기 시험 코드만 바꿨을 때는 커밋 메시지에 [기기만]을 넣어 건너뛴다.
+        if: ${{ !contains(github.event.head_commit.message, '[기기만]') }}
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         if: always()

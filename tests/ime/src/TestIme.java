@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
 
 /**
  * 실제 한글 키보드와 같은 방법(InputConnection)으로 글자를 조합하는 시험용 키보드.
@@ -70,9 +71,11 @@ public class TestIme extends InputMethodService {
 
     @Override
     public View onCreateInputView() {
-        View view = new View(this);
-        view.setBackgroundColor(Color.LTGRAY);
-        view.setMinimumHeight((int) (280 * getResources().getDisplayMetrics().density));
-        return view;
+        FrameLayout keyboard = new FrameLayout(this);
+        View keys = new View(this);
+        keys.setBackgroundColor(Color.LTGRAY);
+        int height = (int) (280 * getResources().getDisplayMetrics().density);
+        keyboard.addView(keys, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+        return keyboard;
     }
 }

@@ -171,10 +171,14 @@ await step('키보드', async () => {
   await page.getByRole('dialog').waitFor(); await tapUi(/class="android.widget.EditText"/)
   check('입력칸을 누르면 키보드가 뜸', await until(keyboardShown))
   await sleep(1500)
+  const focus = () => page.evaluate(() => `${document.activeElement?.tagName}#${document.activeElement?.id} hasFocus=${document.hasFocus()} 화면=${innerHeight}/${visualViewport.height}`)
+  console.log('입력 전 초점:', await focus(), sh('settings get secure default_input_method').trim())
+  if (!(await focus()).startsWith('INPUT')) { await tapUi(/class="android.widget.EditText"/); await sleep(1500); console.log('다시 누른 뒤 초점:', await focus()) }
   // 시험용 키보드가 실제 키보드와 같은 경로로 '예은'을 조합한다. 가운데 '옝'은 다음 글자의 첫소리가 잠시 받침으로 붙는 두벌식 동작이다.
   const kept = []; const hex = (t) => t.charCodeAt(0).toString(16)
   sh(`am broadcast -a com.lystudio.testime.TYPE --es steps ${[['c', 'ㅇ'], ['c', '여'], ['c', '예'], ['c', '옝'], ['t', '예'], ['c', '으'], ['c', '은']].map(([k, t]) => `${k}:${hex(t)}`).join(',')},f`)
   for (let i = 0; i < 12; i += 1) { kept.push(keyboardShown()); await sleep(300) }
+  console.log('입력 후 초점:', await focus()); console.log(adb('logcat', '-d', '-s', 'TestIme').split('\n').slice(-9).join('\n'))
   const field = page.getByRole('dialog').getByRole('textbox')
   check('한글을 한 자씩 조합해도 키보드가 닫히지 않고 글자가 정확함', kept.every(Boolean) && (await field.inputValue()) === '예은', `${await field.inputValue()} / 키보드 유지 ${kept.filter(Boolean).length}/${kept.length}`)
   sh('input text ab'); await sleep(1200)
@@ -308,10 +312,14 @@ await step('홈에서 뒤로 가기', async () => {
   check('홈에서 뒤로 가기: 앱이 내려감', await until(() => !top().includes(PKG)))
 })
 await step('재부팅', async () => {
-  sh('am force-stop com.android.camera2'); adb('reboot'); await sleep(20_000); adb('wait-for-device')
+  // 강제 종료 직후 재부팅하면 Android가 '중지된 앱'으로 기억해 부팅 신호를 보내지 않는다. 보통 사용할 때처럼 앱을 열어 둔 뒤 재부팅한다.
+  const count = () => (sh('dumpsys alarm').match(new RegExp(`(RTC_WAKEUP|RTC) #\\d+: Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length
+  launch(); await sleep(45_000); console.log(`재부팅 전 예약 ${count()}개,`, sh(`dumpsys package ${PKG} | grep -m1 -o "stopped=[a-z]*" || true`).trim())
+  sh('am force-stop com.android.camera2'); sh('sync'); adb('reboot'); await sleep(20_000); adb('wait-for-device')
   await until(() => sh('getprop sys.boot_completed').trim() === '1', 5 * 60_000, 4000); await sleep(45_000)
   sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard || true')
   const alarms = await until(() => { const n = (sh('dumpsys alarm').match(new RegExp(`(RTC_WAKEUP|RTC) #\\d+: Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length; return n >= 28 && n }, 90_000, 5000)
+  console.log(`재부팅 뒤 예약 ${count()}개,`, sh(`dumpsys package ${PKG} | grep -m1 -o "stopped=[a-z]*" || true`).trim()); if (!alarms) console.log(adb('logcat', '-d').split('\n').filter((l) => /BOOT_COMPLETED|LocalNotif|pawsmile/i.test(l)).slice(-25).map((l) => l.slice(0, 260)).join('\n'))
   check('재부팅 뒤 앱을 열지 않아도 알림 예약이 유지됨', alarms >= 28, `${alarms ?? 0}개`)
 })
 const crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => l.includes(`Process: ${PKG}`))
@@ -325,8 +333,8 @@ await step('출시 빌드', async () => {
   await tapUi(/text="건너뛰기"/, 40_000); await until(() => /양치 시작하기/.test(ui())); await sleep(1000); shot('08-release-home')
   await until(() => { const spot = node(ui(), /text="이미 양치했어요"/); if (!spot || spot.y > 2000) sh('input swipe 500 1500 500 900 300'); return spot && spot.y <= 2000 })
   await tapUi(/text="이미 양치했어요"/); check('출시 빌드(R8)에서 기록', await until(() => /오늘의 양치를 마쳤어요/.test(ui()), 60_000))
-  sh(`am force-stop ${PKG}`); launch(); await sleep(4000)
-  sh('input swipe 500 1500 500 900 300'); check('출시 빌드: 재실행 후 기록 유지', await until(() => /오늘의 양치를 마쳤어요/.test(ui()), 60_000))
+  sh(`am force-stop ${PKG}`); launch(); await until(() => /오늘도 함께해요|하루를 함께해요/.test(ui()), 60_000) // 화면이 그려지기 전에 쓸어 올리면 눌림으로 처리된다
+  check('출시 빌드: 재실행 후 기록 유지', await until(() => { if (/오늘의 양치를 마쳤어요/.test(ui())) return true; sh('input swipe 60 1500 60 900 600') }, 60_000))
   await tapUi(/text="우리집"/); await tapUi(/(text|content-desc)="설정"/)
   const row = await until(() => node(ui(), /text="양치 알림"/), 60_000)
   const width = Number(sh('wm size').match(/(\d+)x/)[1])
