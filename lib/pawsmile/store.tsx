@@ -11,9 +11,10 @@ import {
   type ReactNode,
 } from 'react'
 import { datetimeFrom, nowTimeKey, pad2, toDateKey } from './date'
+import { createDemoData } from './demo'
 import { createId } from './id'
 import { PROGRAM_STEP_IDS } from './program'
-import { getActivePet, getActivePetId, getActivePetKey } from './selectors'
+import { getActivePet, getActivePetId, getActivePetKey, GUEST_KEY } from './selectors'
 import { unlockAudio } from './sound'
 import { clearLegacyData, createDefaultData, loadStoredData, saveStoredData } from './storage'
 import type {
@@ -35,7 +36,13 @@ interface ToastState {
 }
 
 interface PawsmileContextValue {
+  /** 화면에 보여 줄 데이터. 예시 체험 중에는 예시, 평소에는 실제 기록 */
   data: AppData
+  /** 기기에 저장되는 실제 기록. 백업·알림은 항상 이 값을 쓴다. */
+  savedData: AppData
+  demoMode: boolean
+  startDemo: () => void
+  endDemo: () => void
   hydrated: boolean
   activePet: Pet | null
   activePetId: string | null
@@ -51,6 +58,7 @@ interface PawsmileContextValue {
   addBrushSession: (input: BrushSessionInput) => BrushSession
   deleteBrushSession: (id: string) => void
   addRecord: (input: RecordInput) => HealthRecord
+  updateRecord: (id: string, input: RecordInput) => void
   deleteRecord: (id: string) => void
   addSmilePhoto: (input: SmilePhotoInput) => SmilePhoto
   deleteSmilePhoto: (id: string) => void
@@ -63,12 +71,16 @@ interface PawsmileContextValue {
 const PawsmileContext = createContext<PawsmileContextValue | null>(null)
 
 export function PawsmileProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(() => createDefaultData())
+  const [savedData, setSavedData] = useState<AppData>(() => createDefaultData())
+  // 예시 체험은 메모리에만 있는 별도 상태라서 실제 기록과 섞이거나 저장되지 않는다.
+  const [demoData, setDemoData] = useState<AppData | null>(null)
+  const demoMode = demoData !== null
+  const data = demoData ?? savedData
   const [hydrated, setHydrated] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const toastTimer = useRef<number | null>(null)
-  const quotaNotified = useRef(false)
   const storageBlocked = useRef(false)
+  const loadedData = useRef<AppData | null>(null)
 
   const notify = useCallback((message: string) => {
     setToast({ id: Date.now(), message })
@@ -81,7 +93,8 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
     void loadStoredData().then(({ data: loaded, status }) => {
       if (cancelled) return
       storageBlocked.current = status === 'recovered'
-      setData(loaded)
+      loadedData.current = loaded
+      setSavedData(loaded)
       setHydrated(true)
       if (storageBlocked.current) notify('저장소를 읽지 못했어요. 기록 보호를 위해 자동 저장을 중지했어요.')
     })
@@ -92,18 +105,19 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
   }, [notify])
 
   useEffect(() => {
-    if (!hydrated || storageBlocked.current) return
+    if (!hydrated) return
+    if (storageBlocked.current) {
+      // 불러온 직후가 아니라 새로 기록한 경우에는 '저장했어요' 대신 저장되지 않았다고 알린다.
+      if (loadedData.current !== savedData) notify('저장소를 읽지 못해 이 기록은 저장되지 않았어요. 설정에서 백업을 가져와 주세요.')
+      return
+    }
     let cancelled = false
-    void saveStoredData(data).then(ok => {
-      if (cancelled) return
-      if (!ok && !quotaNotified.current) {
-        quotaNotified.current = true
-        notify('기기에 기록을 저장하지 못했어요. 백업 후 저장 공간을 확인해 주세요.')
-      }
-      if (ok) quotaNotified.current = false
+    void saveStoredData(savedData).then(ok => {
+      if (cancelled || ok) return
+      notify('기기에 기록을 저장하지 못했어요. 백업 후 저장 공간을 확인해 주세요.')
     })
     return () => { cancelled = true }
-  }, [data, hydrated, notify])
+  }, [savedData, hydrated, notify])
 
   useEffect(() => {
     const unlock = () => {
@@ -117,18 +131,29 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const setData = useCallback(
+    (update: (current: AppData) => AppData) => {
+      if (demoMode) setDemoData((current) => (current ? update(current) : current))
+      else setSavedData(update)
+    },
+    [demoMode],
+  )
+
+  const startDemo = useCallback(() => setDemoData(createDemoData()), [])
+  const endDemo = useCallback(() => setDemoData(null), [])
+
   const completeOnboarding = useCallback((photo: string | null) => {
     setData((current) => ({
       ...current,
       onboardedAt: new Date().toISOString(),
       heroPhoto: photo,
     }))
-  }, [])
+  }, [setData])
 
   const setCaregiverName = useCallback((name: string) => {
     const trimmed = name.trim().slice(0, 24)
     setData((current) => ({ ...current, caregiverName: trimmed }))
-  }, [])
+  }, [setData])
 
   const addPet = useCallback((input: PetInput): Pet => {
     const now = new Date().toISOString()
@@ -148,15 +173,28 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
     setData((current) => {
       const usesHeroPhoto =
         pet.photo?.kind === 'image' && current.heroPhoto === pet.photo.dataUrl
+      // 등록 전에 남긴 양치·관찰·사진은 처음 등록한 아이의 기록으로 이어진다.
+      const first = current.pets.length === 0
+      const adopt = <T extends { petId: string | null }>(items: T[]): T[] =>
+        first ? items.map((item) => (item.petId === null ? { ...item, petId: pet.id } : item)) : items
+      const programProgress = { ...current.programProgress }
+      if (first && programProgress[GUEST_KEY]) {
+        programProgress[pet.id] = programProgress[GUEST_KEY]
+        delete programProgress[GUEST_KEY]
+      }
       return {
         ...current,
         pets: [...current.pets, pet],
+        brushSessions: adopt(current.brushSessions),
+        records: adopt(current.records),
+        smilePhotos: adopt(current.smilePhotos),
+        programProgress,
         activePetId: pet.id,
         heroPhoto: usesHeroPhoto ? null : current.heroPhoto,
       }
     })
     return pet
-  }, [])
+  }, [setData])
 
   const updatePet = useCallback((id: string, input: PetInput) => {
     const now = new Date().toISOString()
@@ -179,7 +217,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
           : pet,
       ),
     }))
-  }, [])
+  }, [setData])
 
   const deletePet = useCallback((id: string) => {
     setData((current) => {
@@ -198,14 +236,14 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
         programProgress,
       }
     })
-  }, [])
+  }, [setData])
 
   const setActivePet = useCallback((id: string | null) => {
     setData((current) => {
       if (id !== null && !current.pets.some((pet) => pet.id === id)) return current
       return { ...current, activePetId: id }
     })
-  }, [])
+  }, [setData])
 
   const addBrushSession = useCallback(
     (input: BrushSessionInput): BrushSession => {
@@ -232,7 +270,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       setData((current) => ({ ...current, brushSessions: [...current.brushSessions, session] }))
       return session
     },
-    [data],
+    [data, setData],
   )
 
   const deleteBrushSession = useCallback((id: string) => {
@@ -240,7 +278,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       ...current,
       brushSessions: current.brushSessions.filter((session) => session.id !== id),
     }))
-  }, [])
+  }, [setData])
 
   const addRecord = useCallback(
     (input: RecordInput): HealthRecord => {
@@ -258,15 +296,31 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       setData((current) => ({ ...current, records: [...current.records, record] }))
       return record
     },
-    [data],
+    [data, setData],
   )
+
+  const updateRecord = useCallback((id: string, input: RecordInput) => {
+    setData((current) => ({
+      ...current,
+      records: current.records.map((record) =>
+        record.id === id
+          ? {
+              ...record,
+              ...input,
+              value: input.value.trim().slice(0, 80),
+              detail: input.detail.trim().slice(0, 2000),
+            }
+          : record,
+      ),
+    }))
+  }, [setData])
 
   const deleteRecord = useCallback((id: string) => {
     setData((current) => ({
       ...current,
       records: current.records.filter((record) => record.id !== id),
     }))
-  }, [])
+  }, [setData])
 
   const addSmilePhoto = useCallback(
     (input: SmilePhotoInput): SmilePhoto => {
@@ -285,7 +339,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       setData((current) => ({ ...current, smilePhotos: [...current.smilePhotos, photo] }))
       return photo
     },
-    [data],
+    [data, setData],
   )
 
   const deleteSmilePhoto = useCallback((id: string) => {
@@ -293,7 +347,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       ...current,
       smilePhotos: current.smilePhotos.filter((photo) => photo.id !== id),
     }))
-  }, [])
+  }, [setData])
 
   const toggleProgramStep = useCallback((stepId: string) => {
     if (!PROGRAM_STEP_IDS.includes(stepId)) return
@@ -311,23 +365,24 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       }
       return { ...current, programProgress }
     })
-  }, [])
+  }, [setData])
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }))
-  }, [])
+  }, [setData])
 
   const replaceAllData = useCallback((next: AppData) => {
     // 사용자가 확인하고 교체한 데이터이므로 읽기 오류로 멈춘 자동 저장을 다시 켠다.
     storageBlocked.current = false
-    setData(next)
+    setDemoData(null)
+    setSavedData(next)
   }, [])
 
   const resetAllData = useCallback(() => {
     storageBlocked.current = false
     clearLegacyData()
-    setData(createDefaultData())
-    quotaNotified.current = false
+    setDemoData(null)
+    setSavedData(createDefaultData())
   }, [])
 
   const activePet = useMemo(() => getActivePet(data), [data])
@@ -337,6 +392,10 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PawsmileContextValue>(
     () => ({
       data,
+      savedData,
+      demoMode,
+      startDemo,
+      endDemo,
       hydrated,
       activePet,
       activePetId,
@@ -352,6 +411,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       addBrushSession,
       deleteBrushSession,
       addRecord,
+      updateRecord,
       deleteRecord,
       addSmilePhoto,
       deleteSmilePhoto,
@@ -362,6 +422,10 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
     }),
     [
       data,
+      savedData,
+      demoMode,
+      startDemo,
+      endDemo,
       hydrated,
       activePet,
       activePetId,
@@ -377,6 +441,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       addBrushSession,
       deleteBrushSession,
       addRecord,
+      updateRecord,
       deleteRecord,
       addSmilePhoto,
       deleteSmilePhoto,

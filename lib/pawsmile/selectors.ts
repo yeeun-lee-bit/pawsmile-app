@@ -161,15 +161,21 @@ export const BADGE_DEFS: BadgeDef[] = [
 
 export interface BadgeState extends BadgeDef {
   earned: boolean
-  progress: number
 }
 
 export function getBadges(bestStreak: number): BadgeState[] {
   return BADGE_DEFS.map((badge) => ({
     ...badge,
     earned: bestStreak >= badge.threshold,
-    progress: Math.min(1, bestStreak / badge.threshold),
   }))
+}
+
+/**
+ * 다음 배지까지 더 필요한 연속 일수. 연속이 끊겼다면 최고 기록이 아니라 지금 이어 가는 날부터 센다.
+ */
+export function getNextBadge(bestStreak: number, currentStreak: number): { badge: BadgeDef; remaining: number } | null {
+  const badge = BADGE_DEFS.find((item) => bestStreak < item.threshold)
+  return badge ? { badge, remaining: badge.threshold - currentStreak } : null
 }
 
 export function getPetBestStreak(data: AppData, petId: string | null): number {

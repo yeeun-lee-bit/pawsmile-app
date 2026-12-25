@@ -113,6 +113,42 @@ const LEGACY = {
 }
 const EMPTY = { ...LEGACY, heroPhoto: null, caregiverName: '', pets: [], activePetId: null, brushSessions: [], records: [], smilePhotos: [], programProgress: {} }
 
+// ---- 비교 도구 -------------------------------------------------------------
+const canon = (v) => Array.isArray(v) ? (v.every((x) => x?.id) ? [...v].sort((a, b) => (a.id < b.id ? -1 : 1)) : v).map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v
+const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
+const diff = (a, b) => Object.keys({ ...a, ...b }).filter((k) => !same(a[k], b[k])).join()
+const countsMatch = (web, app) => web.pets.length === app.pets.length && web.brushing.length + web.appOnly.brushSessions.length === app.brushSessions.length && web.photos.length + web.appOnly.smilePhotos.length === app.smilePhotos.length && web.observations.length + web.treatments.length + (web.health ?? []).length + web.appOnly.records.length === app.records.length
+/** pawsmile-web lib/validate.ts(isAppState)와 같은 조건. 이 조건을 통과해야 웹에서 복원된다. */
+function webAccepts(v) {
+  const str = (x) => typeof x === 'string', num = (x) => typeof x === 'number' && Number.isFinite(x), day = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x), image = (x) => /^(data:image\/|\/images\/)/.test(x)
+  return str(v.guardianName) && (v.activePetId === null || str(v.activePetId)) && ['brushingReminder', 'photoReminder', 'vetReminder', 'weeklyReport', 'marketing'].every((k) => typeof v.settings[k] === 'boolean') && str(v.settings.brushingTime) &&
+    v.pets.every((p) => str(p.id) && str(p.name) && str(p.breed) && day(p.birthDate) && image(p.avatar) && Array.isArray(p.concerns)) &&
+    v.brushing.every((l) => str(l.id) && str(l.petId) && day(l.date) && str(l.completedAt) && num(l.durationSec) && str(l.method) && num(l.mood)) &&
+    v.photos.every((p) => str(p.id) && str(p.petId) && day(p.date) && str(p.createdAt) && str(p.angle) && image(p.src)) &&
+    v.observations.every((o) => str(o.id) && str(o.petId) && day(o.date) && Array.isArray(o.symptoms)) &&
+    v.treatments.every((t) => str(t.id) && str(t.petId) && day(t.date) && str(t.type) && str(t.clinic)) && v.training.every((t) => str(t.petId) && num(t.stepId))
+}
+// 웹 앱이 저장하는 모양의 예. 앱 화면에 없는 항목(score, method, mood, nextDate 등)을 일부러 넣었다.
+const WEB = {
+  guardianName: '지우', activePetId: 'w1',
+  pets: [{ id: 'w1', name: '초코', breed: '푸들', birthDate: '2019-03-02', weightKg: 5.4, sex: 'male', avatar: small, concerns: ['치석'], createdAt: key(-40) }],
+  brushing: [{ id: 'wb1', petId: 'w1', date: key(-1), completedAt: iso(-1), durationSec: 95, method: 'gauze', mood: 5, memo: '잘 참았어요' }],
+  photos: [{ id: 'wp1', petId: 'w1', date: key(-1), createdAt: iso(-1), angle: 'full', src: small, score: 72, note: '전체' }],
+  observations: [{ id: 'wo1', petId: 'w1', date: key(-2), symptoms: ['gums', 'drool'], severity: 'mid', memo: '왼쪽' }, { id: 'wo2', petId: 'w1', date: key(-3), symptoms: ['none'], severity: 'low' }],
+  treatments: [{ id: 'wt1', petId: 'w1', date: key(-10), type: 'scaling', clinic: '튼튼동물병원', vet: '김수의', memo: '전신마취', nextDate: '2027-06-01' }],
+  training: [{ petId: 'w1', stepId: 2, doneAt: key(-5) }],
+  settings: { brushingReminder: true, brushingTime: '21:10', photoReminder: true, vetReminder: true, weeklyReport: true, marketing: false },
+}
+const goSettings = async (page) => { await nav(page, '우리집'); await at(page, '/ourhome'); await page.getByRole('link', { name: '설정', exact: true }).tap(); await at(page, '/settings') }
+const exportBackup = async (page) => { const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 내보내기' }).tap()]); return readFileSync(await d.path(), 'utf8') }
+
+/** 앱은 항상 첫 화면으로 열리므로(확장자 없는 주소 → index.html) 다른 화면은 앱 안에서 이동해 연다. */
+async function visitPath(page, path) {
+  await page.goto(url); await page.waitForSelector('main#main:not(:has-text("준비하고"))')
+  if (path !== '/') { await page.evaluate((p) => window.next.router.push(p), path); await at(page, path.split('?')[0]) }
+  await page.waitForTimeout(350)
+}
+
 // ---- 1. 저장·마이그레이션 -------------------------------------------------
 await section('데이터 이전', async () => {
   const { page, context } = await open({ seed: LEGACY })
@@ -353,7 +389,8 @@ await section('설정·백업', async () => {
   check('닉네임·양치 시간·소리·음악 설정 저장', s.caregiverName === '보리 엄마' && s.settings.brushTime === '07:15' && s.settings.soundEnabled)
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '백업 내보내기' }).tap()])
   const backup = readFileSync(await download.path())
-  check('(웹) 백업 파일 내용이 저장된 데이터와 동일', JSON.stringify(JSON.parse(backup)) === JSON.stringify(s))
+  const envelope = JSON.parse(backup)
+  check('백업이 웹과 같은 형식이고 웹의 복원 검사를 통과', envelope.app === 'PAWSMILE' && envelope.version === 1 && webAccepts(envelope.state))
   await page.getByRole('button', { name: '기록 모두 지우기' }).tap(); await sheet(page).getByRole('button', { name: '모두 지우기' }).tap()
   await page.getByRole('button', { name: '건너뛰기' }).tap()
   check('모두 지우기 후 첫 화면부터 시작', (await dbUntil(page, (d) => d.pets.length === 0)).pets.length === 0)
@@ -362,7 +399,7 @@ await section('설정·백업', async () => {
   await page.getByLabel('백업 파일 선택').setInputFiles(file('ok.json', backup, 'application/json'))
   await sheet(page).getByRole('button', { name: '가져오기' }).tap()
   const back = await dbUntil(page, (d) => d.pets.length === 2)
-  check('백업 → 삭제 → 복원 왕복 후 동일', JSON.stringify(back) === JSON.stringify(s))
+  check('백업 → 삭제 → 복원 왕복 후 동일', same(back, s), diff(back, s))
   await page.getByRole('button', { name: '개인정보처리방침' }).tap()
   const policy = await sheet(page).innerText()
   check('처리방침에 지도·ChatGPT 전달 안내, 앱에는 방문 통계 없음', policy.includes('ChatGPT') && policy.includes('네이버지도') && !policy.includes('Vercel'))
@@ -428,6 +465,173 @@ await section('홈·스마일 가든', async () => {
   await page.locator(`a[href*="date=${key(-1)}"]`).tap(); await at(page, '/record')
   await page.getByText('어제의 기록').waitFor(); await page.getByText('4.3 kg').first().waitFor()
   check('잔디를 누르면 그날의 기록 상세로 이동', true)
+  await context.close()
+})
+
+await section('웹 호환', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  await goSettings(page)
+  const appBackup = await exportBackup(page)
+  if (process.env.SAVE_BACKUP) writeFileSync(process.env.SAVE_BACKUP, appBackup)
+  const web = JSON.parse(appBackup).state
+  check('앱 기록이 웹의 양치·사진·관찰로 옮겨짐', web.brushing.length === 8 && web.photos.length === 1 && web.observations[0].symptoms[0] === 'gums')
+  // 웹에서 기록 하나를 더하고 다시 내보낸 상황
+  web.brushing.push({ id: 'web_new', petId: 'pet_a', date: key(), completedAt: iso(), durationSec: 120, method: 'finger', mood: 4 })
+  const upload = async (value) => { await page.getByLabel('백업 파일 선택').setInputFiles(file('w.json', Buffer.from(JSON.stringify(value)), 'application/json')); await sheet(page).getByRole('button', { name: '가져오기' }).tap(); await toast(page, '백업을 불러왔어요') }
+  await upload({ app: 'PAWSMILE', version: 1, exportedAt: iso(), state: web })
+  const back = await dbUntil(page, (d) => d.brushSessions.length === 9)
+  check('앱 → 웹 → 앱: 웹에서 더한 1건 외에 달라진 기록 없음', same({ ...back, web: undefined, brushSessions: back.brushSessions.filter((b) => b.id !== 'web_new') }, { ...LEGACY, web: undefined }), diff(back, LEGACY))
+  await upload({ app: 'PAWSMILE', version: 1, exportedAt: iso(), state: WEB })
+  const s = await dbUntil(page, (d) => d.pets[0].name === '초코')
+  const vet = s.records.find((r) => r.type === 'vet')
+  check('웹 백업을 앱에서 열기', s.caregiverName === '지우' && s.brushSessions[0].durationSec === 95 && s.smilePhotos[0].angle === 'gum' && vet.value === '튼튼동물병원' && vet.detail.includes('스케일링') && vet.detail.includes('2027-06-01') && s.settings.brushTime === '21:10' && !s.settings.notificationsEnabled)
+  const again = JSON.parse(await exportBackup(page)).state
+  const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== '_app' && k !== 'appOnly').map(([k, x]) => [k, strip(x)])) : v
+  const lost = Object.keys(WEB).filter((k) => !same(JSON.parse(JSON.stringify(strip(again[k]))), WEB[k]))
+  check('웹 → 앱 → 웹: 앱 화면에 없는 정보까지 동일', webAccepts(again) && lost.filter((k) => k !== 'settings').length === 0 && again.settings.photoReminder && again.settings.weeklyReport, lost.join())
+  await context.close()
+
+  const old = await browser.newContext({ viewport: { width: 360, height: 800 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' })
+  const first = await old.newPage()
+  await first.goto(`${url}/icon.svg`)
+  await first.evaluate((state) => new Promise((resolve) => { const q = indexedDB.open('pawsmile', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => { const tx = q.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(state, 'state'); tx.oncomplete = () => { q.result.close(); resolve() } } }), WEB)
+  await first.goto(url); await first.getByText('초코의 오늘도 함께해요.').waitFor()
+  check('같은 주소의 이전 웹 저장소 기록이 자동으로 이어짐', (await dbUntil(first, (d) => d.pets.length === 1)).records.length === 3)
+  await old.close()
+})
+await section('예시 체험·등록 전 기록', async () => {
+  const { page, context } = await open()
+  await page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap()
+  await page.getByText('예시 체험 중이에요').waitFor(); await page.screenshot({ path: `${OUT}/demo-home.png` })
+  await page.getByRole('button', { name: '이미 양치했어요' }).tap(); await toast(page, '오늘의 양치를 기록했어요')
+  for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome']]) { await nav(page, name); await at(page, path); await page.getByText('예시 체험 중이에요').waitFor() }
+  await page.getByRole('link', { name: '설정', exact: true }).tap(); await at(page, '/settings')
+  for (const name of ['백업 내보내기', '백업 가져오기', '기록 모두 지우기']) { await page.getByRole('button', { name }).tap(); await toast(page, '예시 체험 중에는 쓸 수 없어요') }
+  const d = await readDb(page)
+  check('예시에서 남긴 기록은 저장소에 들어가지 않음', !d || (d.pets.length === 0 && d.brushSessions.length === 0 && d.onboardedAt === null))
+  await page.getByRole('button', { name: '끝내기' }).tap(); await page.getByRole('button', { name: '건너뛰기' }).waitFor(); check('끝내면 실제 첫 화면으로 돌아감', true)
+  await page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap(); await nav(page, '우리집'); await page.getByRole('link', { name: '우리 아이 추가' }).tap(); await at(page, '/pets/new')
+  await toast(page, '예시 체험을 끝냈어요'); await page.getByLabel('이름').fill('진짜'); await page.getByRole('button', { name: '등록하기' }).tap()
+  const real = await dbUntil(page, (x) => x.pets.length === 1)
+  check('예시 중 등록을 시작하면 실제 기록으로 저장됨', real.pets[0].name === '진짜' && real.brushSessions.length === 0)
+  await context.close()
+
+  const guest = await open({ seed: EMPTY })
+  await guest.page.getByRole('button', { name: '이미 양치했어요' }).tap(); await toast(guest.page, '오늘의 양치를 기록했어요')
+  await nav(guest.page, '촬영'); await guest.page.getByLabel('앨범에서 미소 사진 선택').setInputFiles(file('g.jpg', clay)); await sheet(guest.page).getByRole('button', { name: '저장하기' }).tap()
+  await nav(guest.page, '우리집'); await guest.page.getByRole('link', { name: '우리 아이 등록하기' }).tap(); await guest.page.getByLabel('이름').fill('보리'); await guest.page.getByRole('button', { name: '등록하기' }).tap()
+  const g = await dbUntil(guest.page, (x) => x.pets.length === 1)
+  check('등록 전 양치·사진이 첫 아이에게 이어짐', g.brushSessions[0].petId === g.pets[0].id && g.smilePhotos[0].petId === g.pets[0].id)
+  await guest.context.close()
+})
+await section('배지', async () => {
+  const run = (days) => days.map((d, i) => ({ ...LEGACY.brushSessions[0], id: `x${i}`, date: key(-d) }))
+  for (const [name, days, text] of [
+    ['연속 5일(어제까지)', [1, 2, 3, 4, 5], '7일 스마일까지 연속 2일 남았어요'],
+    ['5일 이어 가다 끊긴 뒤 오늘 1일', [0, 10, 11, 12, 13, 14], '7일 스마일까지 연속 6일 남았어요'],
+    ['끊긴 상태', [10, 11, 12, 13, 14], '7일 스마일까지 연속 7일 남았어요'],
+    ['7일 달성', [0, 1, 2, 3, 4, 5, 6], '30일 스마일까지 연속 23일 남았어요'],
+  ]) {
+    const { page, context } = await open({ seed: { ...LEGACY, brushSessions: run(days) } })
+    const shown = await page.getByText(text).count()
+    await nav(page, '우리집'); await at(page, '/ourhome')
+    const earned = await page.getByText(/배지, 획득$/).count()
+    check(`${name}: ${text}`, shown === 1 && earned === (days.length >= 7 ? 2 : 1) && (await page.getByText(text).count()) === 1, `획득 ${earned}개`)
+    await context.close()
+  }
+})
+await section('기록 수정·찾기·내보내기', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  await nav(page, '기록'); await at(page, '/record'); await page.getByRole('tab', { name: '찾기' }).tap()
+  await page.getByText('기록 11개').waitFor(); await page.getByLabel('기록 검색').fill('목욕'); await page.getByText('기록 1개').waitFor(); check('낱말로 찾기', true)
+  await page.screenshot({ path: `${OUT}/record-search.png` })
+  await page.getByRole('button', { name: '몸무게 기록 자세히 보기' }).tap(); await sheet(page).getByRole('button', { name: '이 기록 수정' }).tap()
+  await sheet(page).getByText('몸무게 기록 수정').waitFor(); await page.getByLabel('몸무게', { exact: true }).fill('4.6'); await sheet(page).getByRole('button', { name: '수정 저장하기' }).tap()
+  const s = await dbUntil(page, (d) => d.records.find((r) => r.id === 'r2').value === '4.6')
+  check('기록 수정: 값만 바뀌고 날짜·메모·개수는 유지', s.records.length === 3 && s.records[1].detail === '목욕 후 🐶' && s.records[1].date === LEGACY.records[1].date)
+  await page.getByLabel('기록 검색').fill(''); await page.getByRole('button', { name: '사진', exact: true }).tap(); await page.getByText('기록 1개').waitFor()
+  await page.getByRole('button', { name: '30일' }).tap(); await page.getByRole('button', { name: '모두', exact: true }).tap()
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '표 파일로 저장' }).tap()])
+  const csv = readFileSync(await d.path(), 'utf8')
+  check('CSV: 한글 표시용 BOM·머리글·11줄', csv.startsWith('\uFEFF"날짜","시간","종류","내용","메모"') && csv.trim().split('\r\n').length === 12 && csv.includes('4.6 kg'))
+  await context.close()
+})
+await section('사진 품질·습관 안내', async () => {
+  const photo = readFileSync('public/images/smile-dog.webp').toString('base64')
+  const variant = async (filter) => Buffer.from((await maker.evaluate(async ([src, f]) => { const i = new Image(); i.src = `data:image/webp;base64,${src}`; await i.decode(); const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); const g = c.getContext('2d'); g.filter = f; g.drawImage(i, 0, 0); return c.toDataURL('image/jpeg', 0.92) }, [photo, filter])).split(',')[1], 'base64')
+  const { page, context } = await open({ seed: { ...LEGACY, brushSessions: LEGACY.brushSessions.map((b) => ({ ...b, time: '08:10' })), records: [...LEGACY.records, { ...LEGACY.records[2], id: 'g1', petId: 'pet_a' }] } })
+  check('관찰 기록에 맞춘 글과 이유 표시', await page.getByText('최근 잇몸 관찰에 맞춰 골랐어요').isVisible())
+  await page.getByRole('button', { name: '이 시간으로 맞추기' }).tap()
+  check('평소 양치 시각으로 시간 맞추기', (await dbUntil(page, (d) => d.settings.brushTime === '08:10')).settings.brushTime === '08:10' && (await page.getByRole('button', { name: '이 시간으로 맞추기' }).count()) === 0)
+  await nav(page, '촬영'); await at(page, '/check')
+  for (const [name, filter, text] of [['보통 사진', 'none', null], ['어두운 사진', 'brightness(0.15)', /어두워 보여요/], ['과하게 밝은 사진', 'brightness(3)', /빛이 너무 강해/], ['흐린 사진', 'blur(14px)', /흔들렸거나 초점/]]) {
+    await page.getByLabel('앨범에서 미소 사진 선택').setInputFiles(file('q.jpg', await variant(filter)))
+    await sheet(page).getByText('앞니 사진 확인').waitFor()
+    const notes = await sheet(page).getByRole('status').allInnerTexts()
+    check(`${name}: ${text ? '안내' : '안내 없음'}`, text ? notes.length === 1 && text.test(notes[0]) : notes.length === 0, notes.join())
+    if (name === '어두운 사진') await page.screenshot({ path: `${OUT}/photo-quality.png` })
+    await sheet(page).getByRole('button', { name: '닫기' }).tap(); await sheet(page).waitFor({ state: 'detached' })
+  }
+  await context.close()
+})
+await section('저장 실패 안내', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } })
+  await page.getByRole('button', { name: '이미 양치했어요' }).tap(); await toast(page, '기기에 기록을 저장하지 못했어요')
+  await nav(page, '우리집'); await page.getByRole('button', { name: '함께하기' }).tap(); await toast(page, '기기에 기록을 저장하지 못했어요')
+  check('저장에 실패하면 매번 실패로 안내 (완료 문구가 남지 않음)', (await page.getByRole('status').filter({ hasText: '함께할게요' }).count()) === 0)
+  await context.close()
+})
+await section('모든 버튼·링크', async () => {
+  // 화면마다 보이는 버튼을 하나씩 눌러 주소·화면·저장 값·파일 선택창·새 창 중 하나라도 반응하는지 본다.
+  const dead = [], broken = new Set(), seen = new Set()
+  let pressed = 0
+  for (const path of ['/', '/record', '/check', '/health', '/ourhome', '/health/program', '/nearby', '/consult', '/report', '/settings', '/brush', '/pets/new', '/pets/edit?id=pet_a', '/health/why-bad-breath']) {
+    const { page, context } = await open({ seed: LEGACY, permissions: ['clipboard-read', 'clipboard-write'] })
+    let reacted = 0
+    page.on('filechooser', () => { reacted += 1 }); page.on('download', () => { reacted += 1 }); context.on('page', (p) => { reacted += 1; void p.close() })
+    const visit = () => visitPath(page, path)
+    await visit()
+    for (const href of await page.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')))) {
+      if (!href.startsWith('/')) continue
+      const file = href.split(/[?#]/)[0].replace(/\/$/, '')
+      if (!existsSync(`out${file}/index.html`)) broken.add(`${path} → ${href}`)
+    }
+    const target = () => page.locator('button:visible:not([disabled])')
+    const total = await target().count()
+    seen.add(await page.locator('main h1, main h2').first().innerText())
+    for (let i = 0; i < total; i += 1) {
+      const button = target().nth(i)
+      if (!(await button.count())) break
+      const name = (await button.getAttribute('aria-label')) || (await button.innerText()).replace(/\s+/g, ' ').trim()
+      const chosen = (await button.getAttribute('aria-pressed')) === 'true' || (await button.getAttribute('aria-selected')) === 'true' || (await button.getAttribute('aria-checked')) === 'true' && (await button.getAttribute('role')) === 'radio'
+      const snap = async () => page.url() + (await page.evaluate(() => document.body.innerHTML)) + JSON.stringify(await readDb(page))
+      const was = await snap(); const count = reacted
+      await button.click({ timeout: 3000 }).catch((e) => dead.push(`${path}: ${name} (누를 수 없음: ${String(e.message).split('\n')[0]})`))
+      pressed += 1
+      let ok = false
+      for (let k = 0; k < 8 && !ok; k += 1) { await page.waitForTimeout(100); ok = reacted > count || (await snap()) !== was }
+      if (!ok && !chosen) dead.push(`${path}: ${name}`)
+      await visit()
+    }
+    await context.close()
+  }
+  check('화면 14개를 실제로 열어 점검 (등록·수정은 제목이 같음)', seen.size === 13, [...seen].map((t) => t.replace(/\s+/g, ' ')).join(' | '))
+  check('화면 안의 모든 링크가 실제 화면으로 이어짐', broken.size === 0, [...broken].join(' / '))
+  check('눌러도 반응 없는 버튼 없음', dead.length === 0, dead.length ? dead.join(' / ') : `버튼 ${pressed}개`)
+})
+await section('접근성', async () => {
+  const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
+  const found = new Map()
+  const { page, context } = await open({ seed: LEGACY })
+  for (const path of ['/', '/record', '/check', '/health', '/ourhome', '/health/program', '/nearby', '/consult', '/report', '/settings', '/brush', '/pets/new', '/health/why-bad-breath']) {
+    await visitPath(page, path); await page.waitForTimeout(900); await page.evaluate(axe)
+    for (const v of await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => [x.id, x.impact, x.nodes.slice(0, 3).map((n) => `${n.html.slice(0, 110)} ${(n.any[0]?.message ?? '').slice(0, 130)}`), x.nodes.length]))) found.set(`${path} ${v[0]}`, v)
+  }
+  writeFileSync(`${OUT}/axe.json`, JSON.stringify([...found], null, 1))
+  const hard = [...found].filter(([, v]) => v[0] !== 'color-contrast')
+  check('WCAG 2 A·AA 자동 검사 (색 대비 제외)', hard.length === 0, hard.map(([k]) => k).join(' / '))
+  console.log(`정보: 색 대비 기준(4.5:1)에 못 미치는 글자 ${[...found].filter(([, v]) => v[0] === 'color-contrast').reduce((n, [, v]) => n + v[3], 0)}곳`)
   await context.close()
 })
 
@@ -527,7 +731,7 @@ await section('Android 연동(모의)', async () => {
   await page.getByRole('switch', { name: '양치 알림' }).tap(); await page.waitForFunction(() => window.__scheduled.length === 0); check('끄면 예약 취소', true)
   await page.getByRole('button', { name: '백업 내보내기' }).tap(); await toast(page, 'Documents > PAWSMILE')
   const exported = await page.evaluate(() => { const [name, parts] = Object.entries(window.__files).find(([k]) => k.startsWith('DOCUMENTS')); return { name, parts: parts.length, text: parts.join('') } })
-  check('백업을 Documents/PAWSMILE에 나눠 저장·내용 동일', /PAWSMILE\/pawsmile-backup-\d{8}\.json$/.test(exported.name) && JSON.stringify(JSON.parse(exported.text)) === JSON.stringify(await readDb(page)), `${(exported.text.length / 1e6).toFixed(1)}MB, ${exported.parts}조각`)
+  check('백업을 Documents/PAWSMILE에 나눠 저장·기록 수 일치', /PAWSMILE\/pawsmile-backup-\d{8}\.json$/.test(exported.name) && countsMatch(JSON.parse(exported.text).state, await readDb(page)), `${(exported.text.length / 1e6).toFixed(1)}MB, ${exported.parts}조각`)
   await page.evaluate(() => { window.__denyDocuments = true }); await page.getByRole('button', { name: '백업 내보내기' }).tap(); await toast(page, '선택한 앱으로 보냈어요')
   check('저장이 막힌 기기에서는 공유 화면으로 대체', (await page.evaluate(() => window.__share.files[0])).startsWith('file:///cache/share/pawsmile-backup'))
   await page.evaluate(() => { window.__denyDocuments = false; window.__files = {} })
@@ -563,7 +767,8 @@ await section('사진 많은 상태', async () => {
 
 group = '전체'
 check('사용자가 누른 외부 링크 외에 인터넷 요청 없음', external.every((u) => u.startsWith('https://chatgpt.com/')), `${external.length}건 (모두 상담 버튼)`)
-check('누락된 앱 파일 요청 없음', missing.length === 0, [...new Set(missing)].join(', '))
+const absent = missing.filter((path) => path !== '/favicon.ico') // 시험용으로 SVG 파일을 직접 열 때 브라우저가 보내는 요청
+check('누락된 앱 파일 요청 없음', absent.length === 0, [...new Set(absent)].join(', '))
 check('화면 오류·콘솔 오류 없음', problems.length === 0, [...new Set(problems)].slice(0, 8).join(' || '))
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2))
 const failed = results.filter((r) => !r.ok)

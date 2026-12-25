@@ -1,10 +1,11 @@
 'use client'
 
-import { RotateCcw } from 'lucide-react'
+import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/pawsmile/Button'
 import { Sheet } from '@/components/pawsmile/Sheet'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
+import { PHOTO_ISSUE_TEXT, type PhotoIssue } from '@/lib/pawsmile/photoQuality'
 import { RECORD_OPTIONS, RECORD_TYPE_META, type RecordTone } from '@/lib/pawsmile/records'
 import type { RecordType, SmileAngle } from '@/lib/pawsmile/types'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,8 @@ export interface PhotoDraft {
   dataUrl: string
   angle: SmileAngle
   source: 'camera' | 'album'
+  /** 밝기·선명도 확인 결과. 저장을 막지 않고 안내만 한다. */
+  issues: PhotoIssue[]
 }
 
 export interface DraftObservation {
@@ -74,6 +77,16 @@ export function PhotoDraftSheet({
         alt={`저장 전 ${SMILE_ANGLE_LABELS[draft.angle]} 사진 미리보기`}
         className="aspect-[4/3] w-full rounded-[20px] bg-muted object-contain"
       />
+      {draft.issues.map((issue) => (
+        <p
+          key={issue}
+          role="status"
+          className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-oat-soft px-3.5 py-3 text-[13px] leading-relaxed text-foreground"
+        >
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#967048]" aria-hidden="true" />
+          {PHOTO_ISSUE_TEXT[issue]}
+        </p>
+      ))}
 
       <label htmlFor="photo-note" className="mt-4 block px-0.5 text-[13px] font-semibold text-foreground">
         메모 <span className="font-normal text-muted-foreground">(선택)</span>

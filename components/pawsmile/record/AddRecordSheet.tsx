@@ -8,7 +8,7 @@ import { formatDateWithWeekday, isValidTimeKey, nowTimeKey, todayKey } from '@/l
 import { RECORD_OPTIONS, RECORD_TYPES, RECORD_TYPE_META } from '@/lib/pawsmile/records'
 import { getLatestWeight } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
-import type { RecordType } from '@/lib/pawsmile/types'
+import type { HealthRecord, RecordType } from '@/lib/pawsmile/types'
 import { cn } from '@/lib/utils'
 import { RecordTypeIcon } from './recordIcons'
 
@@ -40,13 +40,16 @@ export function AddRecordSheet({
   onClose,
   date,
   initialType,
+  editing,
 }: {
   open: boolean
   onClose: () => void
   date: string
   initialType?: AddType
+  /** 값이 있으면 새 기록 대신 이 기록을 고친다. */
+  editing?: HealthRecord | null
 }) {
-  const { data, activePet, addRecord, addBrushSession, notify } = usePawsmile()
+  const { data, activePet, addRecord, updateRecord, addBrushSession, notify } = usePawsmile()
   const [type, setType] = useState<AddType | null>(null)
   const [option, setOption] = useState('')
   const [detail, setDetail] = useState('')
@@ -66,7 +69,15 @@ export function AddRecordSheet({
     setMedName('')
     setError('')
     setTime(nowTimeKey())
-  }, [open, initialType, date])
+    if (!editing) return
+    setType(editing.type)
+    setDetail(editing.detail)
+    setTime(editing.time)
+    if (RECORD_OPTIONS[editing.type]) setOption(editing.value)
+    if (editing.type === 'weight') setWeight(editing.value)
+    if (editing.type === 'vet') setHospital(editing.value)
+    if (editing.type === 'medication') setMedName(editing.value)
+  }, [open, initialType, date, editing])
 
   const options = type && type !== 'brush' ? RECORD_OPTIONS[type] : undefined
   const meta = type && type !== 'brush' ? RECORD_TYPE_META[type] : null
@@ -128,6 +139,13 @@ export function AddRecordSheet({
     if (type === 'vet') value = hospital.trim()
     if (type === 'medication') value = medName.trim()
 
+    if (editing) {
+      updateRecord(editing.id, { date: editing.date, time: recordTime, type, value, detail: detail.trim() })
+      notify('기록을 수정했어요.')
+      onClose()
+      return
+    }
+
     addRecord({
       date,
       time: recordTime,
@@ -147,7 +165,7 @@ export function AddRecordSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={type ? `${typeLabel} 기록` : '어떤 기록을 남길까요?'}
+      title={type ? `${typeLabel} 기록${editing ? ' 수정' : ''}` : '어떤 기록을 남길까요?'}
       description={
         type === 'brush'
           ? '오늘 양치를 마쳤다면 시간과 함께 남겨 주세요.'
@@ -180,18 +198,20 @@ export function AddRecordSheet({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold text-foreground">{typeLabel}</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">{formatDateWithWeekday(date)}</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">{formatDateWithWeekday(editing?.date ?? date)}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setType(null)
-                setError('')
-              }}
-              className="pressable flex min-h-11 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold text-primary hover:bg-card/70"
-            >
-              종류 변경
-            </button>
+            {!editing ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setType(null)
+                  setError('')
+                }}
+                className="pressable flex min-h-11 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold text-primary hover:bg-card/70"
+              >
+                종류 변경
+              </button>
+            ) : null}
           </div>
 
           {type === 'brush' ? (
@@ -422,7 +442,7 @@ export function AddRecordSheet({
           ) : null}
 
           <Button size="lg" className="w-full" onClick={handleSave}>
-            {type === 'brush' ? '양치 기록 남기기' : '기록 저장하기'}
+            {type === 'brush' ? '양치 기록 남기기' : editing ? '수정 저장하기' : '기록 저장하기'}
           </Button>
         </div>
       )}

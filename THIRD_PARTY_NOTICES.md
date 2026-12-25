@@ -12,6 +12,7 @@
 | @capacitor/app | 9.0.3 | MIT | https://github.com/ionic-team/capacitor-plugins#readme |
 | @capacitor/core | 9.2.1 | MIT | https://capacitorjs.com |
 | @capacitor/filesystem | 9.0.0 | MIT | https://github.com/ionic-team/capacitor-filesystem#readme |
+| @capacitor/ios | 9.2.1 | MIT | https://capacitorjs.com |
 | @capacitor/local-notifications | 9.0.1 | MIT | https://github.com/ionic-team/capacitor-local-notifications#readme |
 | @capacitor/share | 9.0.3 | MIT | https://github.com/ionic-team/capacitor-plugins#readme |
 | @fontsource/gowun-batang | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/gowun-batang |

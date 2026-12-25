@@ -9,11 +9,11 @@ import { isBrushedOn } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { usePath } from '@/lib/pawsmile/usePath'
 
-/** Android 앱에서만 필요한 뒤로 가기·알림·임시 파일 정리를 한곳에서 처리한다. */
+/** 앱에서만 필요한 뒤로 가기·알림·임시 파일 정리를 한곳에서 처리한다. */
 export function NativeBridge() {
   const pathname = usePath()
   const router = useRouter()
-  const { data, hydrated } = usePawsmile()
+  const { savedData: data, hydrated } = usePawsmile()
 
   useEffect(() => {
     if (isNativeApp()) void clearNativeTempFiles()

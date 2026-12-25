@@ -1,4 +1,4 @@
-import { loadState, saveState } from './db'
+import { loadOldWebState, loadState, saveState } from './db'
 import { isValidDateKey, isValidTimeKey, pad2 } from './date'
 import { createId } from './id'
 import { PROGRAM_STEP_IDS } from './program'
@@ -18,7 +18,9 @@ import type {
   RecordType,
   SmileAngle,
   SmilePhoto,
+  WebExtras,
 } from './types'
+import { fromWebState, isWebState, toWebState } from './webFormat'
 
 export const STORAGE_KEY = 'pawsmile.app.v1'
 
@@ -197,6 +199,18 @@ function normalizeProgramProgress(value: unknown): ProgramProgress {
   return result
 }
 
+function normalizeWeb(value: unknown): WebExtras | undefined {
+  if (!isRecord(value)) return undefined
+  const web: WebExtras = {}
+  if (isRecord(value.items)) {
+    const items = Object.entries(value.items).filter((entry): entry is [string, Record<string, unknown>] => isRecord(entry[1]))
+    if (items.length > 0) web.items = Object.fromEntries(items)
+  }
+  if (isRecord(value.rest)) web.rest = value.rest
+  if (isRecord(value.settings)) web.settings = value.settings
+  return Object.keys(web).length > 0 ? web : undefined
+}
+
 export function normalizeData(raw: unknown): AppData | null {
   if (!isRecord(raw) || raw.version !== 1) return null
   if (!Array.isArray(raw.pets)) return null
@@ -238,6 +252,7 @@ export function normalizeData(raw: unknown): AppData | null {
       ? requestedActive
       : (pets[0]?.id ?? null)
 
+  const web = normalizeWeb(raw.web)
   return {
     version: 1,
     onboardedAt: typeof raw.onboardedAt === 'string' ? raw.onboardedAt : null,
@@ -250,6 +265,7 @@ export function normalizeData(raw: unknown): AppData | null {
     smilePhotos,
     programProgress: normalizeProgramProgress(raw.programProgress),
     settings: normalizeSettings(raw.settings),
+    ...(web ? { web } : {}),
   }
 }
 
@@ -298,7 +314,12 @@ export async function loadStoredData(): Promise<{ data: AppData; status: LoadSta
     // Do not overwrite an unreadable database with an empty state.
     return { data: loadLegacyData().data, status: 'recovered' }
   }
-  return loadLegacyData()
+  const legacy = loadLegacyData()
+  if (legacy.status !== 'empty') return legacy
+  // 같은 주소에서 쓰던 이전 웹 버전의 기록이 있으면 읽어서 옮긴다. 원본 저장소는 건드리지 않는다.
+  const old = await loadOldWebState().catch(() => undefined)
+  const data = isWebState(old) ? normalizeData(fromWebState(old)) : null
+  return data ? { data, status: 'loaded' } : legacy
 }
 
 /** '기록 모두 지우기' 때 이전 버전이 localStorage에 남긴 원본과 복구본까지 지운다. */
@@ -324,12 +345,15 @@ export async function saveStoredData(data: AppData): Promise<boolean> {
 }
 
 export function serializeBackup(data: AppData): string {
-  return JSON.stringify(data, null, 2)
+  return JSON.stringify({ app: 'PAWSMILE', version: 1, exportedAt: new Date().toISOString(), state: toWebState(data) }, null, 2)
 }
 
 export function parseBackup(text: string): AppData | null {
   try {
-    return normalizeData(JSON.parse(text))
+    const raw: unknown = JSON.parse(text)
+    // 웹·앱 공통 형식 → 웹의 상태만 있는 파일 → 앱의 이전 형식 순서로 확인한다.
+    const state = isRecord(raw) && raw.app === 'PAWSMILE' && raw.version === 1 ? raw.state : raw
+    return normalizeData(isWebState(state) ? fromWebState(state) : state)
   } catch {
     return null
   }

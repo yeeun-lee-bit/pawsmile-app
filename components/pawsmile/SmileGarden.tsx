@@ -16,6 +16,7 @@ import {
   getBestStreak,
   getBrushedDates,
   getBrushingRate,
+  getNextBadge,
   getStreak,
   sessionsFor,
 } from '@/lib/pawsmile/selectors'
@@ -116,7 +117,7 @@ export function SmileGarden() {
   const bestStreak = getBestStreak(brushedDates)
   const recentRate = getBrushingRate(data, activePetId, 28, today)
   const badges = getBadges(bestStreak).filter((badge) => badge.threshold >= 7)
-  const nextBadge = badges.find((badge) => !badge.earned)
+  const nextBadge = getNextBadge(bestStreak, currentStreak)
   const petLabel = activePet?.name.trim() || '우리 아이'
 
   const latestDoneDate = useMemo(() => {
@@ -331,7 +332,7 @@ export function SmileGarden() {
           <p className="min-w-0 text-[13px] leading-relaxed text-foreground">
             {hasAnyBrushing
               ? nextBadge
-                ? `다음 배지까지 ${nextBadge.threshold - bestStreak}일 남았어요`
+                ? `${nextBadge.badge.name}까지 연속 ${nextBadge.remaining}일 남았어요`
                 : '스마일 배지를 모두 모았어요'
               : `${petLabel}의 첫 배지를 기다리고 있어요`}
           </p>

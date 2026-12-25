@@ -89,6 +89,16 @@ export interface AppData {
   smilePhotos: SmilePhoto[]
   programProgress: ProgramProgress
   settings: AppSettings
+  /** 웹 백업에서 온, 앱 화면에는 없는 정보. 다시 내보낼 때 그대로 돌려준다. */
+  web?: WebExtras
+}
+
+export interface WebExtras {
+  /** 항목 id → 웹에만 있는 필드 */
+  items?: Record<string, Record<string, unknown>>
+  /** 웹 상태의 그 밖의 최상위 값 */
+  rest?: Record<string, unknown>
+  settings?: Record<string, unknown>
 }
 
 export interface PetInput {

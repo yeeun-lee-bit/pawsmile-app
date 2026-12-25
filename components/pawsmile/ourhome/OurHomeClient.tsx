@@ -17,18 +17,21 @@ import { Sheet } from '@/components/pawsmile/Sheet'
 import { ToothIcon } from '@/components/pawsmile/Brand'
 import { ageLabel } from '@/lib/pawsmile/date'
 import { DOG_SIZE_LABELS } from '@/lib/pawsmile/labels'
-import { getFamilyStats } from '@/lib/pawsmile/selectors'
+import { getBestStreak, getBrushedDates, getFamilyStats, getNextBadge, getStreak } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { cn } from '@/lib/utils'
 
 export function OurHomeClient() {
-  const { data, activePet, setActivePet, setCaregiverName, notify } = usePawsmile()
+  const { data, activePet, activePetId, demoMode, startDemo, setActivePet, setCaregiverName, notify } = usePawsmile()
   const [nameOpen, setNameOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [legal, setLegal] = useState<LegalKey>(null)
 
   const stats = getFamilyStats(data)
   const caregiver = data.caregiverName.trim()
+  // 배지는 가족 전체의 최고 기록으로 받고, 남은 일수는 지금 함께하는 아이의 연속으로 센다.
+  const dates = getBrushedDates(data, activePetId)
+  const nextBadge = getNextBadge(Math.max(stats.bestStreak, getBestStreak(dates)), getStreak(dates))
   const earnedBadges = stats.badges.filter((badge) => badge.earned).length
 
   const openNameSheet = () => {
@@ -139,6 +142,18 @@ export function OurHomeClient() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               우리 아이 등록하기
             </ButtonLink>
+            {!demoMode ? (
+              <button
+                type="button"
+                onClick={() => {
+                  startDemo()
+                  window.scrollTo(0, 0)
+                }}
+                className="pressable mt-2 min-h-11 px-3 text-[13px] font-semibold text-primary"
+              >
+                예시 기록으로 둘러보기
+              </button>
+            ) : null}
           </div>
         ) : (
           <ul className="mt-3 space-y-2.5">
@@ -255,6 +270,11 @@ export function OurHomeClient() {
             </li>
           ))}
         </ul>
+        <p className="mt-2.5 px-0.5 text-[13px] leading-relaxed text-muted-foreground">
+          {nextBadge
+            ? `${nextBadge.badge.name}까지 연속 ${nextBadge.remaining}일 남았어요. 하루에 한 번만 기록해도 이어져요.`
+            : '스마일 배지를 모두 모았어요.'}
+        </p>
       </section>
 
       <section aria-labelledby="manage-heading" className="mt-7">

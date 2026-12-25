@@ -9,7 +9,7 @@ import { Button } from './Button'
 import { Sheet } from './Sheet'
 
 export function Onboarding() {
-  const { completeOnboarding, notify } = usePawsmile()
+  const { completeOnboarding, startDemo, notify } = usePawsmile()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const cameraRef = useRef<HTMLInputElement>(null)
@@ -81,6 +81,13 @@ export function Onboarding() {
           <Camera className="h-[19px] w-[19px]" aria-hidden="true" />
           우리 아이 사진으로 시작하기
         </Button>
+        <button
+          type="button"
+          onClick={startDemo}
+          className="pressable flex min-h-11 w-full items-center justify-center text-[14px] font-semibold text-primary"
+        >
+          예시 기록으로 먼저 둘러보기
+        </button>
         <p className="flex items-center justify-center gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           사진은 이 기기에만 저장돼요.

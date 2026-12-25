@@ -27,6 +27,7 @@ import { getCategory, getArticleBySlug } from '@/lib/pawsmile/articles'
 import { compressImageFile } from '@/lib/pawsmile/image'
 import { isNativeApp, saveNativeFile } from '@/lib/pawsmile/native'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
+import { checkPhotoQuality } from '@/lib/pawsmile/photoQuality'
 import { getSortedSmilePhotos } from '@/lib/pawsmile/selectors'
 import { playStepDone } from '@/lib/pawsmile/sound'
 import { usePawsmile } from '@/lib/pawsmile/store'
@@ -98,7 +99,8 @@ export function CheckClient() {
     setBusy(true)
     try {
       const dataUrl = await compressImageFile(file, { maxSize: 1200, quality: 0.8 })
-      setDraft({ dataUrl, angle: draft?.angle ?? selectedAngle, source })
+      const issues = await checkPhotoQuality(dataUrl)
+      setDraft({ dataUrl, angle: draft?.angle ?? selectedAngle, source, issues })
     } catch {
       notify('사진을 불러오지 못했어요. 앨범에서 다른 사진을 선택해 주세요.')
     } finally {

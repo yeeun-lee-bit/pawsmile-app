@@ -115,7 +115,7 @@ function Row({
 
 export function SettingsClient() {
   const router = useRouter()
-  const { data, updateSettings, replaceAllData, resetAllData, notify } = usePawsmile()
+  const { data, savedData, demoMode, updateSettings, replaceAllData, resetAllData, notify } = usePawsmile()
   const [legal, setLegal] = useState<LegalKey>(null)
   const [pendingRestore, setPendingRestore] = useState<AppData | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
@@ -134,7 +134,14 @@ export function SettingsClient() {
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [native])
 
+  /** 예시 체험 중에는 실제 기록과 알림을 건드리는 기능을 막는다. */
+  const blockedInDemo = () => {
+    if (demoMode) notify('예시 체험 중에는 쓸 수 없어요. 위의 끝내기를 누른 뒤 이용해 주세요.')
+    return demoMode
+  }
+
   const toggleReminder = async (next: boolean) => {
+    if (blockedInDemo()) return
     if (!next) {
       updateSettings({ notificationsEnabled: false })
       notify('양치 알림을 껐어요.')
@@ -151,14 +158,15 @@ export function SettingsClient() {
   }
 
   const handleExport = async () => {
+    if (blockedInDemo()) return
     if (isNativeApp()) {
-      const result = await saveNativeFile(backupFileName(), serializeBackup(data), 'utf8')
+      const result = await saveNativeFile(backupFileName(), serializeBackup(savedData), 'utf8')
       if (result === 'saved') notify('내 파일의 Documents > PAWSMILE 폴더에 백업을 저장했어요.')
       if (result === 'shared') notify('백업 파일을 선택한 앱으로 보냈어요.')
       if (result === 'failed') notify('백업 파일을 저장하지 못했어요. 저장 공간을 확인해 주세요.')
       return
     }
-    const blob = new Blob([serializeBackup(data)], { type: 'application/json' })
+    const blob = new Blob([serializeBackup(savedData)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
@@ -280,7 +288,7 @@ export function SettingsClient() {
         <Row
           icon={<Download className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="백업 내보내기"
-          description="우리 아이 정보와 모든 기록을 파일 하나로 저장해요."
+          description="모든 기록을 파일 하나로 저장해요. PAWSMILE 웹에서도 열 수 있어요."
           onClick={() => void handleExport()}
           ariaLabel="백업 내보내기"
           className="hover:bg-muted/60"
@@ -290,8 +298,10 @@ export function SettingsClient() {
         <Row
           icon={<Upload className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="백업 가져오기"
-          description="내보낸 파일을 골라 지금 기기에 되돌려요."
-          onClick={() => importRef.current?.click()}
+          description="앱이나 PAWSMILE 웹에서 내보낸 파일을 이 기기에 되돌려요."
+          onClick={() => {
+            if (!blockedInDemo()) importRef.current?.click()
+          }}
           ariaLabel="백업 가져오기"
           className="border-t border-line/80 hover:bg-muted/60"
         >
@@ -301,7 +311,9 @@ export function SettingsClient() {
           icon={<Trash2 className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="기록 모두 지우기"
           description="이 기기에 저장된 모든 기록과 사진이 삭제돼요."
-          onClick={() => setResetOpen(true)}
+          onClick={() => {
+            if (!blockedInDemo()) setResetOpen(true)
+          }}
           ariaLabel="기록 모두 지우기"
           tone="danger"
           className="border-t border-line/80 text-clay hover:bg-clay-soft/40"
@@ -384,7 +396,11 @@ export function SettingsClient() {
           setPendingRestore(null)
         }}
         title="백업을 가져올까요?"
-        description="지금 기기에 저장된 기록은 백업 파일의 내용으로 바뀌어요."
+        description={
+          pendingRestore
+            ? `백업에는 아이 ${pendingRestore.pets.length}명, 양치 ${pendingRestore.brushSessions.length}번, 관찰 ${pendingRestore.records.length}개, 사진 ${pendingRestore.smilePhotos.length}장이 있어요. 지금 기기에 저장된 기록은 이 내용으로 바뀌어요.`
+            : undefined
+        }
         confirmLabel="가져오기"
         cancelLabel="취소"
         tone="primary"

@@ -84,6 +84,7 @@ SOFTWARE.
 
 @capacitor/android 9.2.1 — MIT
 @capacitor/core 9.2.1 — MIT
+@capacitor/ios 9.2.1 — MIT
 
 MIT License
 

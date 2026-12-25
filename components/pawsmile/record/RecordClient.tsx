@@ -1,7 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { NotebookPen, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/pawsmile/Button'
 import { PetChip } from '@/components/pawsmile/PetChip'
@@ -24,13 +24,15 @@ import {
   type TimelineEntry,
 } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
+import type { HealthRecord } from '@/lib/pawsmile/types'
 import { cn } from '@/lib/utils'
 import { AddRecordSheet, type AddType } from './AddRecordSheet'
 import { DiaryTimeline, describeTimelineEntry } from './DiaryTimeline'
 import { RecordCalendar, type CalendarMode } from './RecordCalendar'
+import { RecordSearch } from './RecordSearch'
 import { RecordStats } from './RecordStats'
 
-type TabKey = 'diary' | 'stats'
+type TabKey = 'diary' | 'stats' | 'search'
 
 const QUICK_ADDS: { type: AddType; label: string }[] = [
   { type: 'oral', label: '구강 상태' },
@@ -60,6 +62,7 @@ export function RecordClient() {
   const [tab, setTab] = useState<TabKey>('diary')
   const [addOpen, setAddOpen] = useState(false)
   const [addType, setAddType] = useState<AddType | undefined>(undefined)
+  const [editing, setEditing] = useState<HealthRecord | null>(null)
   const [detailEntry, setDetailEntry] = useState<TimelineEntry | null>(null)
   const [pendingDelete, setPendingDelete] = useState<TimelineEntry | null>(null)
 
@@ -73,6 +76,7 @@ export function RecordClient() {
   )
 
   const openAdd = (type?: AddType) => {
+    setEditing(null)
     setAddType(type)
     setAddOpen(true)
   }
@@ -80,6 +84,7 @@ export function RecordClient() {
   const closeAdd = () => {
     setAddOpen(false)
     setAddType(undefined)
+    setEditing(null)
   }
 
   const handleSelectDate = (key: string) => {
@@ -168,6 +173,7 @@ export function RecordClient() {
           [
             { key: 'diary', label: '일지' },
             { key: 'stats', label: '통계' },
+            { key: 'search', label: '찾기' },
           ] as { key: TabKey; label: string }[]
         ).map((item) => {
           const active = tab === item.key
@@ -248,8 +254,10 @@ export function RecordClient() {
               <DiaryTimeline entries={entries} onSelect={(entry) => setDetailEntry(entry)} />
             )}
           </>
-        ) : (
+        ) : tab === 'stats' ? (
           <RecordStats onQuickAdd={(type) => openAdd(type)} />
+        ) : (
+          <RecordSearch today={today} onSelect={(entry) => setDetailEntry(entry)} />
         )}
       </div>
 
@@ -258,6 +266,7 @@ export function RecordClient() {
         onClose={closeAdd}
         date={selectedDate}
         initialType={addType}
+        editing={editing}
       />
 
       <Sheet
@@ -298,9 +307,23 @@ export function RecordClient() {
               </p>
             ) : null}
 
+            {detailEntry.record ? (
+              <Button
+                variant="outline"
+                className="mt-6 w-full"
+                onClick={() => {
+                  setEditing(detailEntry.record ?? null)
+                  setAddOpen(true)
+                  setDetailEntry(null)
+                }}
+              >
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                이 기록 수정
+              </Button>
+            ) : null}
             <Button
               variant="outline"
-              className="mt-6 w-full border-clay/30 text-clay"
+              className={cn('w-full border-clay/30 text-clay', detailEntry.record ? 'mt-2.5' : 'mt-6')}
               onClick={() => {
                 setPendingDelete(detailEntry)
                 setDetailEntry(null)

@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { todayKey } from '@/lib/pawsmile/date'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { usePath } from '@/lib/pawsmile/usePath'
@@ -67,11 +68,50 @@ function Toast({
   )
 }
 
+/** 예시 체험 중임을 모든 화면 위에 알린다. 끝내면 실제 기록으로 돌아간다. */
+function DemoBar() {
+  const { endDemo } = usePawsmile()
+  const router = useRouter()
+  return (
+    <div className="flex items-center justify-between gap-3 bg-oat-soft pb-1 pl-5 pr-2 pt-[max(env(safe-area-inset-top),0.25rem)]">
+      <p className="min-w-0 text-[12px] font-semibold leading-snug text-foreground">
+        예시 체험 중이에요. 기록은 저장되지 않아요.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          endDemo()
+          router.replace('/')
+          window.scrollTo(0, 0)
+        }}
+        className="pressable min-h-11 shrink-0 rounded-full px-3 text-[13px] font-bold text-primary"
+      >
+        끝내기
+      </button>
+    </div>
+  )
+}
+
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePath()
-  const { hydrated, data, toast } = usePawsmile()
+  const { hydrated, data, savedData, toast, demoMode, endDemo, completeOnboarding, notify } = usePawsmile()
   const isTab = TAB_PATHS.includes(pathname)
+  const completeOnboardingAfterDemo = useRef(false)
   const dayKey = useDayKey()
+
+  // 예시를 보다가 등록을 시작하면 예시를 닫아, 실제 아이가 예시에 섞이거나 사라지지 않게 한다.
+  const leavingDemo = demoMode && pathname === '/pets/new'
+  useEffect(() => {
+    if (!leavingDemo) return
+    if (!savedData.onboardedAt) completeOnboardingAfterDemo.current = true
+    endDemo()
+    notify('예시 체험을 끝냈어요. 이제부터의 기록은 저장돼요.')
+  }, [leavingDemo, savedData.onboardedAt, endDemo, notify])
+  useEffect(() => {
+    if (demoMode || !completeOnboardingAfterDemo.current) return
+    completeOnboardingAfterDemo.current = false
+    completeOnboarding(null)
+  }, [demoMode, completeOnboarding])
 
   return (
     <div className="flex min-h-dvh justify-center bg-canvas">
@@ -91,6 +131,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             >
               본문으로 건너뛰기
             </a>
+            {demoMode ? <DemoBar /> : null}
             <main
               key={isTab ? dayKey : 'page'}
               id="main"

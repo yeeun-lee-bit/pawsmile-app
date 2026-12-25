@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 
-/** Android 앱(WebView) 안에서 실행 중인지 여부. 웹에서는 항상 false. */
+/** Android·iOS 앱(WebView) 안에서 실행 중인지 여부. 웹에서는 항상 false. */
 export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform()
 }
@@ -20,7 +20,7 @@ function isCancel(error: unknown): boolean {
 
 /**
  * WebView는 <a download>를 지원하지 않으므로 파일 앱에서 보이는 Documents/PAWSMILE에 저장한다.
- * 저장할 수 없는 기기(Android 10 이하 등)에서는 공유 화면으로 넘긴다.
+ * 저장할 수 없는 기기(Android 10 이하 등)와 iOS에서는 공유 화면으로 넘긴다.
  */
 export async function saveNativeFile(
   name: string,
@@ -46,11 +46,14 @@ export async function saveNativeFile(
     }
   }
 
-  try {
-    await write(`${EXPORT_DIR}/${name}`, Directory.Documents)
-    return 'saved'
-  } catch {
-    // 아래 공유 화면으로 대체
+  // iOS의 Documents는 파일 앱에서 보이지 않으므로 '파일에 저장'을 고를 수 있는 공유 화면을 쓴다.
+  if (Capacitor.getPlatform() === 'android') {
+    try {
+      await write(`${EXPORT_DIR}/${name}`, Directory.Documents)
+      return 'saved'
+    } catch {
+      // 아래 공유 화면으로 대체
+    }
   }
 
   try {
@@ -84,13 +87,15 @@ export async function shareNativeText(title: string, text: string): Promise<Save
 }
 
 /**
- * WebView 촬영은 원본 사진을 앱 전용 폴더에 임시로 남긴다. 기록에는 압축본을 따로 저장하므로
+ * Android WebView 촬영은 원본 사진을 앱 전용 폴더에 임시로 남긴다. 기록에는 압축본을 따로 저장하므로
  * 원본과 공유용 임시 파일은 앱을 시작할 때와 '기록 모두 지우기' 때 지운다.
  */
 export async function clearNativeTempFiles(): Promise<void> {
   const { Directory, Filesystem } = await import('@capacitor/filesystem')
   await Promise.allSettled([
-    Filesystem.rmdir({ path: 'Pictures', directory: Directory.External, recursive: true }),
+    ...(Capacitor.getPlatform() === 'android'
+      ? [Filesystem.rmdir({ path: 'Pictures', directory: Directory.External, recursive: true })]
+      : []),
     Filesystem.rmdir({ path: 'share', directory: Directory.Cache, recursive: true }),
   ])
 }

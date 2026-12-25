@@ -2,26 +2,22 @@
 
 import Link from 'next/link'
 import { Camera, ChevronRight, Clock, Lightbulb } from 'lucide-react'
-import { HEALTH_ARTICLES } from '@/lib/pawsmile/articles'
-import { formatMonthDay, formatTimeLabel, fromDateKey, todayKey } from '@/lib/pawsmile/date'
+import { formatMonthDay, formatTimeLabel, todayKey } from '@/lib/pawsmile/date'
+import { pickTip, usualBrushTime } from '@/lib/pawsmile/habits'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
 import { isBrushedOn, latestSmilePhotoFor } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
-
-const TIP_ARTICLES = HEALTH_ARTICLES.filter(
-  (article) => article.category === 'oral' || article.slug === 'senior-oral-care',
-)
 
 const ROW = 'pressable flex min-h-[68px] items-center gap-3 px-4 py-3'
 
 /** 홈 아래쪽의 다음 일정·최근 촬영·오늘의 팁. 모두 저장된 기록과 앱의 건강 글에서 가져온다. */
 export function HomeCare() {
-  const { data, activePetId } = usePawsmile()
+  const { data, activePet, activePetId, updateSettings, notify } = usePawsmile()
   const today = todayKey()
   const photo = latestSmilePhotoFor(data, activePetId)
   const nextDay = isBrushedOn(data, activePetId, today) ? '내일' : '오늘'
-  const dayNumber = Math.floor(fromDateKey(today).getTime() / 86_400_000)
-  const tip = TIP_ARTICLES[dayNumber % TIP_ARTICLES.length]
+  const { article: tip, reason } = pickTip(data, activePet, today)
+  const usualTime = usualBrushTime(data, activePetId, today)
 
   return (
     <section aria-labelledby="home-care-heading" className="mt-6 pb-4">
@@ -44,6 +40,23 @@ export function HomeCare() {
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
         </Link>
+        {usualTime ? (
+          <div className="flex items-center gap-3 border-t border-line/80 bg-sage-soft/50 py-2 pl-4 pr-2">
+            <p className="min-w-0 flex-1 text-pretty text-[13px] leading-relaxed text-foreground">
+              요즘은 {formatTimeLabel(usualTime)}쯤 양치하고 있어요.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                updateSettings({ brushTime: usualTime })
+                notify(`양치 시간을 ${formatTimeLabel(usualTime)}로 바꿨어요.`)
+              }}
+              className="pressable min-h-11 shrink-0 rounded-full px-3 text-[13px] font-bold text-primary"
+            >
+              이 시간으로 맞추기
+            </button>
+          </div>
+        ) : null}
         <Link href="/check" className={`${ROW} border-t border-line/80`}>
           {photo ? (
             <img src={photo.dataUrl} alt="" className="h-11 w-11 shrink-0 rounded-[14px] object-cover" />
@@ -73,6 +86,7 @@ export function HomeCare() {
           <span className="mt-1.5 block text-pretty text-[14px] leading-relaxed text-foreground/85">
             {tip.tip}
           </span>
+          {reason ? <span className="mt-1.5 block text-[12px] text-muted-foreground">{reason}</span> : null}
         </span>
       </Link>
     </section>
