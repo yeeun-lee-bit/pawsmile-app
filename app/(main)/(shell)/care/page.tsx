@@ -8,6 +8,7 @@ import {
   Eye,
   ListChecks,
 } from 'lucide-react'
+import { GuestGuide, Nearby } from '@/components/guest-guide'
 import { NoPetState } from '@/components/shell/no-pet'
 import { ScreenHeader, SectionTitle } from '@/components/ui/kit'
 import { TRAINING_STEPS, recommendArticles } from '@/lib/content'
@@ -20,7 +21,7 @@ export default function CarePage() {
   const { state } = useApp()
   const pet = getActivePet(state)
 
-  if (!pet) return <NoPetState />
+  if (!pet) return <GuestGuide care />
 
   const doneIds = trainingDoneIds(state, pet.id)
   const doneCount = TRAINING_STEPS.filter((step) => doneIds.has(step.id)).length
@@ -129,7 +130,7 @@ export default function CarePage() {
           </Link>
         </div>
 
-        <section className="mt-7" aria-label={tr("맞춤 구강 콘텐츠")}>
+        <Nearby/><section className="mt-7" aria-label={tr("맞춤 구강 콘텐츠")}>
           
           <SectionTitle
             title={tr("{0}에게 맞춘 구강 콘텐츠", [pet.name])}

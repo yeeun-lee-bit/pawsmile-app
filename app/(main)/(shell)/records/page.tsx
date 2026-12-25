@@ -15,6 +15,7 @@ import {
   Stethoscope,
   Timer,
 } from 'lucide-react'
+import { GuestGuide } from '@/components/guest-guide'
 import { NoPetState } from '@/components/shell/no-pet'
 import { ScreenHeader, SectionTitle } from '@/components/ui/kit'
 import {
@@ -66,7 +67,7 @@ export default function RecordsPage() {
   const [cursor, setCursor] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const [selected, setSelected] = useState(todayK)
 
-  if (!pet) return <NoPetState />
+  if (!pet) return <GuestGuide />
 
   const photos = petPhotos(state, pet.id)
   const observations = petObservations(state, pet.id)

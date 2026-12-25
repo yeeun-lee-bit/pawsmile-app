@@ -36,6 +36,8 @@ export default function CapturePage() {
   const { state, actions } = useApp()
   const pet = getActivePet(state)
 
+  const [guestPhoto,setGuestPhoto]=useState('')
+  const nativeRef=useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<Tab>('camera')
   const [status, setStatus] = useState<CamStatus>('idle')
   const [errorMsg, setErrorMsg] = useState('')
@@ -60,7 +62,7 @@ export default function CapturePage() {
     }
   }, [])
 
-  if (!pet) return <NoPetState />
+  if (!pet) return <main className="safe-top px-5 pb-8"><h1 className="text-2xl font-bold">구강 사진</h1><p className="mt-2 text-sm">등록 전에도 촬영을 체험할 수 있어요. 사진은 저장되지 않습니다.</p>{guestPhoto&&<img src={guestPhoto} alt="촬영 미리보기" className="mt-4 w-full rounded-2xl"/>}<label className="mt-5 block rounded-xl bg-forest p-4 text-center font-bold text-white">카메라로 촬영<input type="file" accept="image/*" capture="environment" className="sr-only" onChange={e=>{const f=e.target.files?.[0];if(f)compressImage(f).then(setGuestPhoto).catch(()=>toast.error("사진을 불러오지 못했어요"))}}/></label><label className="mt-3 block rounded-xl border p-4 text-center font-semibold">앨범에서 선택<input type="file" accept="image/*" className="sr-only" onChange={e=>{const f=e.target.files?.[0];if(f)compressImage(f).then(setGuestPhoto).catch(()=>toast.error("사진을 불러오지 못했어요"))}}/></label><Link href="/onboarding" className="mt-5 block text-center text-primary">반려견 등록하고 사진 기록 저장하기</Link></main>
 
   const photos = petPhotos(state, pet.id)
   const latest = photos[0]
@@ -161,7 +163,7 @@ export default function CapturePage() {
   const onShutter = () => {
     if (status === 'ready') capture()
     else if (status === 'idle') void startCamera()
-    else if (status === 'denied') takeSample()
+    else if (status === 'denied') nativeRef.current?.click()
   }
 
   const shutterLabel =
@@ -170,11 +172,11 @@ export default function CapturePage() {
       : status === 'requesting'
         ? tr("카메라 준비 중")
         : status === 'denied'
-          ? tr("샘플 사진으로 저장")
+          ? tr("기기 카메라로 촬영")
           : tr("카메라 켜기")
 
   return (
-    <div className="anim-rise pb-8">
+    <div className="anim-rise pb-8"><input ref={nativeRef} type="file" accept="image/*" capture="environment" className="sr-only" onChange={onAlbum}/><button type="button" onClick={()=>nativeRef.current?.click()} className="mx-5 mt-3 rounded-xl border px-4 py-3 text-sm font-semibold">기기 카메라로 직접 촬영</button>
       
       <ScreenHeader
         title={tr("구강 사진")}
