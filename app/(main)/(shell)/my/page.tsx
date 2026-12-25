@@ -13,7 +13,7 @@ import { brushedOn } from '@/lib/selectors'
 import { useApp } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
-import { Preferences } from '@/components/preferences'
+
 
 export default function MyPage() {
   const { state, actions } = useApp()
