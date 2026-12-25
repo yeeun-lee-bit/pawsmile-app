@@ -15,9 +15,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Windows PowerShell 5.1로 실행
-        shell: powershell
+      # 바깥 확인은 pwsh로 하고, setup-signing.cmd는 사용자의 Windows와 같은 PowerShell 5.1을 쓴다.
+      - name: 더블클릭과 같은 방법으로 실행
+        shell: pwsh
         run: |
+          $env:PSModulePath = ''
           $fake = "$env:RUNNER_TEMP\fake"; New-Item -ItemType Directory -Force $fake | Out-Null
           Set-Content -Encoding ascii "$fake\gh.cmd" "@node `"$env:GITHUB_WORKSPACE\tests\fake-gh.mjs`" %*"
           $env:Path = "$fake;$env:JAVA_HOME_21_X64\bin;$env:Path"; $env:FAKE_GH_DIR = "$env:RUNNER_TEMP\out"
