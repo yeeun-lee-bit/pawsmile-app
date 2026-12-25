@@ -34,6 +34,8 @@ export function WheelPicker({
   const committedRef = useRef(value)
   // 항목을 눌러 자동으로 굴러가는 동안의 목적지. 지나가는 항목이 선택되지 않게 한다.
   const targetRef = useRef<number | null>(null)
+  // 화면의 굴림 위치가 이미 나타내고 있는 순서. 다른 목록이 바뀌어 다시 그려져도 굴리던 위치를 건드리지 않는다.
+  const shownRef = useRef(-1)
   const [active, setActive] = useState(0)
 
   const selectedIndex = Math.max(
@@ -46,11 +48,12 @@ export function WheelPicker({
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
+    const current = options[selectedIndex]?.value ?? value
+    if (shownRef.current === selectedIndex && committedRef.current === current) return
     const target = selectedIndex * itemHeight
-    if (targetRef.current !== selectedIndex && Math.abs(el.scrollTop - target) > 1) {
-      el.scrollTop = target
-    }
-    committedRef.current = options[selectedIndex]?.value ?? value
+    if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target
+    shownRef.current = selectedIndex
+    committedRef.current = current
     setActive(selectedIndex)
   }, [selectedIndex, itemHeight, options, value])
 
@@ -66,6 +69,7 @@ export function WheelPicker({
         return
       }
       const nextValue = options[next].value
+      shownRef.current = next
       if (nextValue !== committedRef.current) {
         committedRef.current = nextValue
         onChange(nextValue)
@@ -85,6 +89,7 @@ export function WheelPicker({
     if (!el) return
     if (Math.round(el.scrollTop / itemHeight) !== index) targetRef.current = index
     const nextValue = options[index].value
+    shownRef.current = index
     if (nextValue !== committedRef.current) {
       committedRef.current = nextValue
       onChange(nextValue)

@@ -257,6 +257,20 @@ await section('휠에서 누른 항목', async () => {
     await sheet(page).waitFor({ state: 'detached' }); got.push((await page.getByRole('button', { name: /견종/ }).first().innerText()).includes(breed))
   }
   check('목록이 돌아가는 중에 확정해도 누른 견종이 저장됨', got.every(Boolean), got.join())
+  // 연도가 바뀌어 다시 그려지는 순간마다 월을 굴려, 월이 되돌아가지 않는지 본다.
+  const lost = []
+  for (let i = 0; i < 12; i += 1) {
+    await page.getByRole('button', { name: /생일/ }).tap(); await sheet(page).waitFor(); await page.waitForTimeout(250)
+    const month = await page.evaluate(async (delay) => {
+      const year = document.querySelector('[role=listbox][aria-label="출생 연도"]'), m = document.querySelector('[role=listbox][aria-label="출생 월"]')
+      const next = Math.round(m.scrollTop / 40) === 1 ? 0 : 1
+      year.scrollTop = 40 * (3 + (delay % 4)); await new Promise((r) => setTimeout(r, delay * 3)); m.scrollTop = 40 * next
+      await new Promise((r) => setTimeout(r, 400)); return [next, Math.round(m.scrollTop / 40)]
+    }, i)
+    if (month[0] !== month[1]) lost.push(i)
+    await sheet(page).getByRole('button', { name: '선택', exact: true }).tap(); await sheet(page).waitFor({ state: 'detached' })
+  }
+  check('연도와 월을 잇달아 굴려도 월이 되돌아가지 않음', lost.length === 0, `12번 중 ${lost.length}번`)
   await context.close()
 })
 await section('아이별 기록 분리·삭제', async () => {
