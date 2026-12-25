@@ -140,6 +140,6 @@ export interface AppState {
   settings: Settings
 }
 
-export type NewPetInput = Pick<Pet, 'name' | 'breed' | 'birthDate' | 'sex' | 'avatar' | 'concerns'> & {
+export type NewPetInput = Pick<Pet, 'name' | 'breed' | 'birthDate' | 'sex' | 'avatar' | 'concerns' | 'size'> & {
   weightKg?: number
 }
