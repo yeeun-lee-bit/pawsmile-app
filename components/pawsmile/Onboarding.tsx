@@ -1,15 +1,18 @@
 'use client'
 
 import { Camera, ChevronRight, ImagePlus, ShieldCheck } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { compressImageFile } from '@/lib/pawsmile/image'
+import { playSignature } from '@/lib/pawsmile/sound'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { Wordmark, BrandMark } from './Brand'
 import { Button } from './Button'
 import { Sheet } from './Sheet'
 
 export function Onboarding() {
-  const { completeOnboarding, startDemo, notify } = usePawsmile()
+  const { data, completeOnboarding, notify } = usePawsmile()
+  const router = useRouter()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const cameraRef = useRef<HTMLInputElement>(null)
@@ -24,6 +27,7 @@ export function Onboarding() {
       const dataUrl = await compressImageFile(file, { maxSize: 1200, quality: 0.82 })
       setSheetOpen(false)
       completeOnboarding(dataUrl)
+      router.push('/pets/new') // 찍은 사진이 등록 화면의 기본 사진이 된다
     } catch {
       notify('사진을 불러오지 못했어요. 다른 사진을 선택해 주세요.')
     } finally {
@@ -77,17 +81,13 @@ export function Onboarding() {
       </div>
 
       <div className="stagger mt-7 space-y-3">
-        <Button size="lg" className="w-full" onClick={() => setSheetOpen(true)}>
+        <Button size="lg" className="w-full" onClick={() => {
+            if (data.settings.soundEnabled) void playSignature()
+            setSheetOpen(true)
+          }}>
           <Camera className="h-[19px] w-[19px]" aria-hidden="true" />
           우리 아이 사진으로 시작하기
         </Button>
-        <button
-          type="button"
-          onClick={startDemo}
-          className="pressable flex min-h-11 w-full items-center justify-center text-[14px] font-semibold text-primary"
-        >
-          예시 기록으로 먼저 둘러보기
-        </button>
         <p className="flex items-center justify-center gap-1.5 text-[13px] leading-relaxed text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           사진은 이 기기에만 저장돼요.

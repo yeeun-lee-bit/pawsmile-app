@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronRight, PawPrint, Camera } from 'lucide-react'
+import { Camera, ChevronRight, PawPrint, Pencil } from 'lucide-react'
 import { BrushingCard } from '@/components/pawsmile/BrushingCard'
 import { Wordmark } from '@/components/pawsmile/Brand'
 import { DogAvatar, PetAvatar } from '@/components/pawsmile/DogAvatar'
@@ -32,7 +32,7 @@ export default function HomePage() {
           <Wordmark className="text-[23px]" />
         </Link>
         <Link
-          href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : "/ourhome"}
+          href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : '/ourhome'}
           aria-label={activePet ? `${petName} 프로필 수정` : '우리집으로 이동'}
           className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5 shadow-[0_2px_10px_rgba(36,55,44,0.04)]"
         >
@@ -68,13 +68,17 @@ export default function HomePage() {
         </section>
 
         <section aria-label={petName ? `${petName}의 사진` : '우리 아이의 오늘'} className="mt-4">
-          <Link href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : "/pets/new"} aria-label="반려견 사진 및 이름 수정" className="pressable block relative overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">
+          <Link
+            href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : '/pets/new'}
+            aria-label={activePetId ? `${petName ?? '우리 아이'} 사진과 이름 수정` : '우리 아이 사진 등록'}
+            className="pressable relative block overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60"
+          >
             <div className="aspect-[3/2] w-full">
               {customPhoto ? (
                 <img
                   src={customPhoto}
                   alt={`${petName ?? '우리 아이'}의 사진`}
-                  className="h-full w-full object-cover object-center"
+                  className="h-full w-full object-cover object-[center_22%]"
                 />
               ) : character ? (
                 <div className="flex h-full w-full items-center justify-center bg-[#F5EDE2]">
@@ -93,13 +97,24 @@ export default function HomePage() {
                 />
               )}
             </div>
-            <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary"><Camera className="h-4 w-4" /> 사진 수정</span>
+            <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-card px-3 py-2 text-[12px] font-semibold text-primary">
+              <Camera className="h-4 w-4" aria-hidden="true" />
+              {activePetId ? '사진 수정' : '사진 등록'}
+            </span>
           </Link>
 
-          {activePet && ageLabel(activePet.birthDate) ? (
-            <p className="mt-2.5 text-center text-[13px] text-muted-foreground">
-              <span className="font-semibold text-foreground">{petName}</span> · {ageLabel(activePet.birthDate)}
-            </p>
+          {activePet ? (
+            <Link
+              href={`/pets/edit?id=${encodeURIComponent(activePet.id)}`}
+              aria-label={`${petName} 이름 수정`}
+              className="pressable mx-auto mt-1 flex min-h-11 w-fit items-center gap-1.5 px-3 text-[13px] text-muted-foreground"
+            >
+              <span>
+                <span className="font-semibold text-foreground">{petName}</span>
+                {ageLabel(activePet.birthDate) ? ` · ${ageLabel(activePet.birthDate)}` : ''}
+              </span>
+              <Pencil className="h-3.5 w-3.5 text-primary/60" aria-hidden="true" />
+            </Link>
           ) : null}
 
           {!activePet ? (

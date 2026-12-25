@@ -16,13 +16,14 @@ import { LegalSheets, type LegalKey } from '@/components/pawsmile/LegalSheets'
 import { Sheet } from '@/components/pawsmile/Sheet'
 import { ToothIcon } from '@/components/pawsmile/Brand'
 import { ageLabel } from '@/lib/pawsmile/date'
+import { caregiverTitle, josa } from '@/lib/pawsmile/korean'
 import { DOG_SIZE_LABELS } from '@/lib/pawsmile/labels'
 import { getBestStreak, getBrushedDates, getFamilyStats, getNextBadge, getStreak } from '@/lib/pawsmile/selectors'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { cn } from '@/lib/utils'
 
 export function OurHomeClient() {
-  const { data, activePet, activePetId, demoMode, startDemo, setActivePet, setCaregiverName, notify } = usePawsmile()
+  const { data, activePet, activePetId, setActivePet, setCaregiverName, notify } = usePawsmile()
   const [nameOpen, setNameOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [legal, setLegal] = useState<LegalKey>(null)
@@ -33,6 +34,13 @@ export function OurHomeClient() {
   const dates = getBrushedDates(data, activePetId)
   const nextBadge = getNextBadge(Math.max(stats.bestStreak, getBestStreak(dates)), getStreak(dates))
   const earnedBadges = stats.badges.filter((badge) => badge.earned).length
+
+  const petName = activePet?.name.trim()
+  const intro = petName
+    ? stats.totalDays > 0
+      ? `${josa(petName, '과', '와')} 함께한 ${stats.totalDays}일의 건강한 습관`
+      : `${josa(petName, '과', '와')} 함께하는 소중한 일상`
+    : '매일의 양치, 더 오래 함께하는 시간'
 
   const openNameSheet = () => {
     setNameDraft(data.caregiverName)
@@ -79,14 +87,15 @@ export function OurHomeClient() {
             {caregiver ? '닉네임 변경' : '닉네임 정하기'}
           </button>
         </div>
-        <p className="mt-1.5 font-serif text-[25px] leading-[1.35] tracking-[-0.03em]">
-          {caregiver || '아직 이름이 없어요'}
-        </p>
-        <p className="mt-2 text-[13px] leading-relaxed text-primary-foreground/90">
-          {stats.totalSessions > 0
-            ? `지금까지 ${stats.totalDays}일, 함께 ${stats.totalSessions}번 양치했어요.`
-            : '첫 양치를 기록하면 우리집의 기록이 여기서 시작돼요.'}
-        </p>
+        <div className="mt-2.5 flex items-center gap-3.5">
+          <PetAvatar key={activePetId ?? 'none'} pet={activePet} size="lg" decorative className="screen-fade ring-2 ring-white/25" />
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-serif text-[23px] leading-[1.35] tracking-[-0.03em]">
+              {caregiverTitle(caregiver)}
+            </p>
+            <p className="mt-1 text-pretty text-[13px] leading-relaxed text-primary-foreground/90">{intro}</p>
+          </div>
+        </div>
 
         <div className="mt-4 flex items-center gap-1 rounded-[18px] bg-white/10 px-2 py-3">
           <div className="flex-1 text-center">
@@ -142,18 +151,6 @@ export function OurHomeClient() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               우리 아이 등록하기
             </ButtonLink>
-            {!demoMode ? (
-              <button
-                type="button"
-                onClick={() => {
-                  startDemo()
-                  window.scrollTo(0, 0)
-                }}
-                className="pressable mt-2 min-h-11 px-3 text-[13px] font-semibold text-primary"
-              >
-                예시 기록으로 둘러보기
-              </button>
-            ) : null}
           </div>
         ) : (
           <ul className="mt-3 space-y-2.5">
@@ -205,7 +202,7 @@ export function OurHomeClient() {
                       type="button"
                       onClick={() => {
                         setActivePet(pet.id)
-                        notify(`${pet.name.trim() || '우리 아이'}와 함께할게요.`)
+                        notify(`${josa(pet.name.trim() || '우리 아이', '과', '와')} 함께할게요.`)
                       }}
                       className="pressable min-h-11 shrink-0 rounded-full border border-line px-3.5 text-[13px] font-semibold text-foreground"
                     >
@@ -349,7 +346,7 @@ export function OurHomeClient() {
         open={nameOpen}
         onClose={() => setNameOpen(false)}
         title="보호자 닉네임"
-        description="우리집에서 부를 이름이에요. 비워 두어도 괜찮아요."
+        description="이름만 적으면 ‘○○ 견주님’으로 불러드려요. 비워 두어도 괜찮아요."
         footer={
           <div className="flex gap-2.5">
             <Button variant="outline" className="flex-1" onClick={() => setNameOpen(false)}>
@@ -374,7 +371,7 @@ export function OurHomeClient() {
               saveName()
             }
           }}
-          placeholder="예: 지우 엄마"
+          placeholder="예: 예은"
           autoComplete="nickname"
           maxLength={24}
           className="h-14 w-full rounded-[16px] border border-line bg-card px-4 text-[16px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"

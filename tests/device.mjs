@@ -16,6 +16,18 @@ function check(name, ok, info = '') {
   results.push({ name, ok: Boolean(ok), info: String(info) })
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info !== '' ? ` — ${info}` : ''}`)
 }
+/** 결과 파일을 내려받지 않아도 볼 수 있도록 화면을 줄여 로그에 남긴다. */
+async function logShot(name, box) {
+  shot(name)
+  try {
+    const data = await page.evaluate(async ([src, b]) => {
+      const i = new Image(); i.src = src; await i.decode()
+      const [x, y, w, h] = b ?? [0, 0, i.width, i.height]; const k = b ? Math.min(1, 220 / w) : 300 / w
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) }); c.getContext('2d').drawImage(i, x, y, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6)
+    }, [`data:image/png;base64,${readFileSync(`${OUT}/${name}.png`).toString('base64')}`, box])
+    console.log(`IMG ${name} ${data}`)
+  } catch (error) { console.log(`화면 기록 실패 ${name}: ${String(error.message).split('\n')[0]}`) }
+}
 async function step(name, fn) {
   if (results[1] && !results[1].ok && results.length < 4 && results.length > 1 && name !== '설치·첫 실행') return
   try { await fn() } catch (error) {
@@ -115,25 +127,59 @@ async function diagnose() {
   console.log([...new Set((ui().match(/text="[^"]+"/g) ?? []))].slice(0, 25).join(' '))
   console.log(adb('logcat', '-d').split('\n').filter((l) => /Capacitor|chromium|AndroidRuntime|crash|lowmemory|ANR|Process: /i.test(l)).slice(-60).map((l) => l.slice(0, 400)).join('\n'))
 }
+async function takePhoto(label) {
+  const activity = await until(() => { const t = top(); return /camera/i.test(t) && t })
+  if (label) check(label, activity, activity ? activity.trim().split(' ').at(-2) : top())
+  await sleep(4000)
+  for (let i = 0; i < 4; i += 1) { const skip = node(ui(), /text="(NEXT|Next|Got it|OK|Allow|While using the app|Only this time)"|permission_allow/); if (!skip) break; sh(`input tap ${skip.x} ${skip.y}`); await sleep(1500) }
+  await tapUi(/shutter_button"|content-desc="(Shutter|Take photo|Shutter button)"/); await sleep(4000); shot('04-camera')
+  await tapUi(/done_button"|content-desc="(Done|OK)"/)
+}
 await step('설치·첫 실행', async () => {
   adb('install', debugApk)
   page = await open()
   check('APK 설치·첫 실행', await page.getByText('우리 아이의 미소를').isVisible(), await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0]))
   await sleep(1500); shot('01-onboarding')
-  await page.getByRole('button', { name: '건너뛰기' }).waitFor()
-  await page.getByRole('button', { name: '건너뛰기' }).click()
-  await page.getByRole('link', { name: '우리 아이를 등록하고 사진을 올려보세요' }).click(); await at(page, '/pets/new')
-  await page.getByLabel('이름').fill('보리'); await page.getByRole('button', { name: '오트 캐릭터' }).or(page.locator('[aria-label$="캐릭터"]').first()).first().click()
+  await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).click(); await page.getByRole('dialog').getByRole('button', { name: /사진 촬영/ }).click()
+  await takePhoto()
+  await at(page, '/pets/new'); const photo = await page.getByAltText('우리 아이 프로필 사진').getAttribute('src')
+  check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', photo.startsWith('data:image/jpeg'), `${Math.round(photo.length / 1333)}KB`)
+  await page.getByLabel('이름').fill('보리'); await sleep(500); await logShot('01b-pet-new')
   await page.getByRole('button', { name: '등록하기' }).click(); await at(page, '/')
   for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome'], ['홈', '/']]) { await nav(page, name); await at(page, path) }
   check('하단 탭 5개 이동', true)
-  await sleep(800); shot('02-home')
+  await sleep(800); await logShot('02-home')
+  check('등록한 이름과 사진이 홈에 표시', (await page.getByAltText('보리의 사진').getAttribute('src')) === photo)
 })
 await step('화면 영역', async () => {
   await nav(page, '우리집'); await page.getByRole('link', { name: '설정', exact: true }).click(); await at(page, '/settings'); await sleep(800)
   shot('03-settings')
   const info = await page.evaluate(() => { const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p); const inset = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { inset, y: document.querySelector('[aria-label="뒤로 가기"]').getBoundingClientRect().top, over: document.documentElement.scrollWidth - innerWidth } })
   check('상태 표시줄과 상단 버튼이 겹치지 않음', info.y >= info.inset && info.over <= 0, JSON.stringify(info))
+})
+const keyboardShown = () => /mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown || true'))
+await step('키보드', async () => {
+  sh('settings put secure show_ime_with_hard_keyboard 1')
+  await page.getByRole('button', { name: '뒤로 가기' }).click(); await at(page, '/ourhome'); await page.getByRole('button', { name: /닉네임/ }).click()
+  await page.getByRole('dialog').waitFor(); await tapUi(/class="android.widget.EditText"/)
+  check('입력칸을 누르면 키보드가 뜸', await until(keyboardShown))
+  await sleep(1500)
+  const cdp = await page.context().newCDPSession(page); const kept = []
+  for (const [steps, done] of [[['ㅇ', '예'], '예'], [['ㅇ', '으', '은'], '은']]) {
+    for (const text of steps) { await cdp.send('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 }); await sleep(400); kept.push(keyboardShown()) }
+    await cdp.send('Input.insertText', { text: done }); await sleep(400); kept.push(keyboardShown())
+  }
+  const field = page.getByRole('dialog').getByRole('textbox')
+  check('한글을 한 자씩 조합해도 키보드가 닫히지 않고 글자가 정확함', kept.every(Boolean) && (await field.inputValue()) === '예은', `${await field.inputValue()} / 키보드 유지 ${kept.filter(Boolean).length}/${kept.length}`)
+  sh('input text ab'); await sleep(1200)
+  check('화면 키 입력도 이어서 들어감', (await field.inputValue()) === '예은ab' && keyboardShown(), await field.inputValue())
+  const view = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); const d = document.querySelector('[role=dialog]'); const save = [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === '저장'); return { save: r(save).bottom, input: r(d.querySelector('input')).top, seen: visualViewport.height + visualViewport.offsetTop } })
+  await logShot('03b-keyboard')
+  check('키보드 위로 입력칸과 저장 버튼이 보임', view.save <= view.seen + 1 && view.input >= 0, JSON.stringify(view))
+  await field.fill('예은'); await page.getByRole('dialog').getByRole('button', { name: '저장' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' })
+  check('저장하면 키보드가 닫히고 호칭이 표시됨', (await page.getByText('예은 견주님', { exact: true }).isVisible()) && (await until(() => !keyboardShown())))
+  await sleep(800); await logShot('03c-ourhome')
+  await page.getByRole('link', { name: '설정', exact: true }).click(); await at(page, '/settings')
 })
 await step('알림', async () => {
   await page.getByRole('switch', { name: '양치 알림' }).click()
@@ -161,12 +207,7 @@ await step('백업', async () => {
 await step('카메라', async () => {
   await nav(page, '촬영').catch(async () => { await page.goto('https://localhost/'); await nav(page, '촬영') })
   await at(page, '/check'); await page.getByRole('button', { name: '앞니 촬영하기' }).click()
-  const activity = await until(() => { const t = top(); return /camera/i.test(t) && t })
-  check('촬영 버튼이 기기 카메라 앱을 엶 (카메라 권한 없이)', activity, activity ? activity.trim().split(' ').at(-2) : top())
-  await sleep(4000)
-  for (let i = 0; i < 4; i += 1) { const skip = node(ui(), /text="(NEXT|Next|Got it|OK|Allow|While using the app|Only this time)"|permission_allow/); if (!skip) break; sh(`input tap ${skip.x} ${skip.y}`); await sleep(1500) }
-  await tapUi(/shutter_button"|content-desc="(Shutter|Take photo|Shutter button)"/); await sleep(4000); shot('04-camera')
-  await tapUi(/done_button"|content-desc="(Done|OK)"/)
+  await takePhoto('촬영 버튼이 기기 카메라 앱을 엶 (카메라 권한 없이)')
   await page.getByText('앞니 사진 확인').waitFor(); await sleep(500); shot('05-photo-preview')
   await page.getByRole('button', { name: '저장하기' }).click()
   const photo = await until(async () => (await readDb(page)).smilePhotos[0])
@@ -208,6 +249,16 @@ await step('알림 울림', async () => {
   }
 })
 let before
+await step('런처 아이콘·스플래시', async () => {
+  sh('input keyevent 3'); await sleep(2000); sh('input swipe 540 2000 540 400 200'); await sleep(2500)
+  const xml = ui(); const tag = (xml.match(/<node [^>]*>/g) ?? []).find((t) => /(text|content-desc)="PAWSMILE"/.test(t))
+  if (!tag) { await logShot('10-launcher'); check('앱 목록에 PAWSMILE 아이콘', false, '아이콘을 찾지 못함'); return }
+  const [x1, y1, x2, y2] = tag.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number)
+  await logShot('10-launcher', [x1, y1, x2 - x1, y2 - y1])
+  const colors = await page.evaluate(async ([src, x, y, w, h]) => { const i = new Image(); i.src = src; await i.decode(); const c = Object.assign(document.createElement('canvas'), { width: w, height: h }); const g = c.getContext('2d'); g.drawImage(i, -x, -y); const d = g.getImageData(0, 0, w, h).data; let dark = 0, cream = 0; for (let k = 0; k < d.length; k += 4) { const near = (r, gg, b) => Math.abs(d[k] - r) + Math.abs(d[k + 1] - gg) + Math.abs(d[k + 2] - b) < 24; if (near(29, 49, 37)) dark += 1; if (near(246, 243, 233)) cream += 1 } return { dark, cream } }, [`data:image/png;base64,${readFileSync(`${OUT}/10-launcher.png`).toString('base64')}`, x1, y1, x2 - x1, y2 - y1])
+  check('런처에 새 아이콘 색(#1D3125 바탕, #F6F3E9 발바닥)이 표시됨', colors.dark > 1500 && colors.cream > 600, JSON.stringify(colors))
+  sh(`am force-stop ${PKG}`); await sleep(1000)
+})
 await step('종료 후 유지', async () => {
   page = await restart(); before = await readDb(page)
   check('강제 종료 후 다시 열어도 기록 유지', before.pets[0].name === '보리' && before.smilePhotos.length === 1)

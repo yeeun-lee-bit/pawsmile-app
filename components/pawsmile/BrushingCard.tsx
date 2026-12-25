@@ -4,6 +4,7 @@ import { ArrowRight, Check, Clock, Timer } from 'lucide-react'
 import { formatTimeLabel, todayKey } from '@/lib/pawsmile/date'
 import { sessionsFor } from '@/lib/pawsmile/selectors'
 import { playChime } from '@/lib/pawsmile/sound'
+import { josa } from '@/lib/pawsmile/korean'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { ToothIcon } from './Brand'
 import { ButtonLink } from './Button'
@@ -69,7 +70,7 @@ export function BrushingCard() {
               오늘의 양치는 아직이에요
             </h2>
             <p className="mt-1.5 text-[14px] leading-relaxed text-primary-foreground/90">
-              {petLabel}와 2분, 천천히 시작해 볼까요?
+              {josa(petLabel, '과', '와')} 2분, 천천히 시작해 볼까요?
             </p>
           </>
         )}

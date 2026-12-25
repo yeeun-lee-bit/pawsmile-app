@@ -50,6 +50,7 @@ interface PawsmileContextValue {
   toast: ToastState | null
   notify: (message: string) => void
   completeOnboarding: (photo: string | null) => void
+  setHeroPhoto: (photo: string | null) => void
   setCaregiverName: (name: string) => void
   addPet: (input: PetInput) => Pet
   updatePet: (id: string, input: PetInput) => void
@@ -150,6 +151,10 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
     }))
   }, [setData])
 
+  const setHeroPhoto = useCallback((photo: string | null) => {
+    setData((current) => ({ ...current, heroPhoto: photo }))
+  }, [setData])
+
   const setCaregiverName = useCallback((name: string) => {
     const trimmed = name.trim().slice(0, 24)
     setData((current) => ({ ...current, caregiverName: trimmed }))
@@ -171,8 +176,6 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       updatedAt: now,
     }
     setData((current) => {
-      const usesHeroPhoto =
-        pet.photo?.kind === 'image' && current.heroPhoto === pet.photo.dataUrl
       // 등록 전에 남긴 양치·관찰·사진은 처음 등록한 아이의 기록으로 이어진다.
       const first = current.pets.length === 0
       const adopt = <T extends { petId: string | null }>(items: T[]): T[] =>
@@ -190,7 +193,8 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
         smilePhotos: adopt(current.smilePhotos),
         programProgress,
         activePetId: pet.id,
-        heroPhoto: usesHeroPhoto ? null : current.heroPhoto,
+        // 첫 아이가 이어받았거나 등록하며 지웠으므로 더는 필요 없다.
+        heroPhoto: first ? null : current.heroPhoto,
       }
     })
     return pet
@@ -403,6 +407,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
       completeOnboarding,
+      setHeroPhoto,
       setCaregiverName,
       addPet,
       updatePet,
@@ -433,6 +438,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
       completeOnboarding,
+      setHeroPhoto,
       setCaregiverName,
       addPet,
       updatePet,

@@ -194,18 +194,37 @@ await section('손상 데이터 보호', async () => {
 
 // ---- 2. 핵심 기능 --------------------------------------------------------
 await section('첫 실행·사진', async () => {
-  const { page, context } = await open()
+  const { page, context } = await open({ init: { fn: () => { window.__tones = 0; const make = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window.__tones += 1; return make.call(this) } } } })
   await page.screenshot({ path: `${OUT}/onboarding.png` })
-  await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).tap()
+  check('첫 화면에 예시 둘러보기 버튼 없음, 자동 재생 없음', (await page.getByText('예시 기록').count()) === 0 && (await page.evaluate(() => window.__tones)) === 0)
+  await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).tap(); await page.waitForTimeout(400)
+  const tones = await page.evaluate(() => window.__tones)
+  await sheet(page).getByRole('button', { name: '닫기' }).tap(); await page.getByRole('button', { name: '우리 아이 사진으로 시작하기' }).tap(); await page.waitForTimeout(400)
+  check('시작 버튼에서 시그니처 사운드 1회, 다시 눌러도 반복 없음', tones === 11 && (await page.evaluate(() => window.__tones)) === 11, `${tones}음`)
   check('촬영 입력이 후면 카메라를 요청함', (await page.getByLabel('사진 촬영', { exact: true }).getAttribute('capture')) === 'environment')
   await page.getByLabel('사진 촬영', { exact: true }).setInputFiles(file('p.jpg', rotated(sage)))
-  await page.getByText('사진 속 아이의 이름을 알려주세요').waitFor()
+  await at(page, '/pets/new'); const shown = await page.getByAltText('우리 아이 프로필 사진').getAttribute('src')
   const state = await dbUntil(page, (s) => s.heroPhoto)
   const [w, h] = await size(page, state.heroPhoto)
   check('4000×3000 세로 촬영본이 바르게 회전·축소 저장됨', w === 900 && h === 1200, `${w}×${h}`)
-  await page.goto(url); await page.getByText('사진 속 아이의 이름을 알려주세요').waitFor()
-  check('앱을 다시 열어도 유지됨', true)
+  check('찍은 사진이 등록 화면에 자동으로 들어옴', shown === state.heroPhoto)
+  await page.goto(url); await page.getByText('사진 속 아이의 이름을 알려주세요').waitFor(); await page.getByRole('link', { name: '우리 아이 사진 등록' }).tap(); await at(page, '/pets/new')
+  check('등록 전에 앱을 껐다 켜도 사진이 남아 있음', (await page.getByAltText('우리 아이 프로필 사진').getAttribute('src')) === shown)
+  await page.getByLabel('이름').fill('로만'); await page.screenshot({ path: `${OUT}/pet-new-photo.png` }); await page.getByRole('button', { name: '등록하기' }).tap(); await toast(page, '로만을 등록했어요'); await at(page, '/')
+  const saved = await dbUntil(page, (d) => d.pets.length === 1)
+  check('같은 사진이 프로필에 1번만 저장되고 홈에 표시', saved.pets[0].photo.dataUrl === shown && saved.heroPhoto === null && (await page.getByAltText('로만의 사진').getAttribute('src')) === shown)
+  await nav(page, '우리집'); await page.getByRole('link', { name: '우리 아이 추가' }).tap(); await at(page, '/pets/new')
+  check('둘째 등록에는 첫째 사진이 들어가지 않음', (await page.getByAltText('우리 아이 프로필 사진').count()) === 0)
+  await page.getByLabel('이름').fill('콩이'); await page.getByRole('button', { name: '세이지 캐릭터' }).tap(); await page.getByRole('button', { name: '등록하기' }).tap(); await at(page, '/'); await page.getByText('콩이의 오늘도 함께해요.').waitFor()
+  await nav(page, '우리집'); await page.getByText('콩이와 함께하는 소중한 일상').waitFor(); check('우리집: 지금 함께하는 아이의 이름으로 소개', true)
+  await page.getByRole('button', { name: '함께하기' }).tap(); await page.getByText('로만과 함께하는 소중한 일상').waitFor(); await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/ourhome-photo.png` })
+  check('아이를 바꾸면 우리집 카드·홈 사진도 바뀜', (await page.locator('section[aria-labelledby=caregiver-heading] img').getAttribute('src')) === shown)
+  await nav(page, '홈'); await page.getByAltText('로만의 사진').waitFor(); await page.goto(url); check('다시 열어도 이름·사진 유지', (await page.getByAltText('로만의 사진').getAttribute('src')) === shown)
   await context.close()
+  // 이전 버전에서 사진이 넘어오지 않은 채 등록된 기록
+  const old = await open({ seed: { ...EMPTY, heroPhoto: small, pets: [pet('pet_a', '보리', { photo: null })], activePetId: 'pet_a' } })
+  check('이전 버전에서 빠졌던 첫 사진을 그 아이에게 되돌려 줌', (await old.page.getByAltText('보리의 사진').getAttribute('src')) === small)
+  await old.context.close()
 })
 await section('반려견 프로필', async () => {
   const { page, context } = await open({ seed: EMPTY })
@@ -529,7 +548,7 @@ await section('웹 호환', async () => {
 })
 await section('예시 체험·등록 전 기록', async () => {
   const { page, context } = await open()
-  await page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap()
+  await page.goto(`${url}/?demo=1`) // 사용자 화면에는 없는 시험용 주소
   await page.getByText('예시 체험 중이에요').waitFor(); await page.screenshot({ path: `${OUT}/demo-home.png` })
   await page.getByRole('button', { name: '이미 양치했어요' }).tap(); await toast(page, '오늘의 양치를 기록했어요')
   for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome']]) { await nav(page, name); await at(page, path); await page.getByText('예시 체험 중이에요').waitFor() }
@@ -538,7 +557,7 @@ await section('예시 체험·등록 전 기록', async () => {
   const d = await readDb(page)
   check('예시에서 남긴 기록은 저장소에 들어가지 않음', !d || (d.pets.length === 0 && d.brushSessions.length === 0 && d.onboardedAt === null))
   await page.getByRole('button', { name: '끝내기' }).tap(); await page.getByRole('button', { name: '건너뛰기' }).waitFor(); check('끝내면 실제 첫 화면으로 돌아감', true)
-  await page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap(); await nav(page, '우리집'); await page.getByRole('link', { name: '우리 아이 추가' }).tap(); await at(page, '/pets/new')
+  await page.goto(`${url}/?demo=1`); await page.getByText('예시 체험 중이에요').waitFor(); await nav(page, '우리집'); check('우리집에 예시 둘러보기 버튼 없음', (await page.getByText('예시 기록으로').count()) === 0); await page.getByRole('link', { name: '우리 아이 추가' }).tap(); await at(page, '/pets/new')
   await toast(page, '예시 체험을 끝냈어요'); await page.getByLabel('이름').fill('진짜'); await page.getByRole('button', { name: '등록하기' }).tap()
   const real = await dbUntil(page, (x) => x.pets.length === 1)
   check('예시 중 등록을 시작하면 실제 기록으로 저장됨', real.pets[0].name === '진짜' && real.brushSessions.length === 0)
@@ -551,6 +570,57 @@ await section('예시 체험·등록 전 기록', async () => {
   const g = await dbUntil(guest.page, (x) => x.pets.length === 1)
   check('등록 전 양치·사진이 첫 아이에게 이어짐', g.brushSessions[0].petId === g.pets[0].id && g.smilePhotos[0].petId === g.pets[0].id)
   await guest.context.close()
+})
+await section('홈에서 프로필 수정', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  await page.getByRole('link', { name: '보리 사진과 이름 수정' }).tap(); await at(page, '/pets/edit')
+  await page.getByLabel('이름').fill('보리보리'); await page.getByRole('button', { name: /저장/ }).first().tap(); await at(page, '/')
+  await page.getByText('보리보리의 오늘도 함께해요.').waitFor()
+  const s = await dbUntil(page, (d) => d.pets[0].name === '보리보리')
+  check('홈의 사진을 눌러 고치면 저장되고 홈으로 돌아옴', s.pets.length === 2 && s.pets[0].photo.dataUrl === small && s.brushSessions.length === 8)
+  await page.screenshot({ path: `${OUT}/home-edit.png` })
+  await page.getByRole('link', { name: '보리보리 프로필 수정' }).tap(); await at(page, '/pets/edit'); await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/')
+  await context.close()
+  const none = await open({ seed: EMPTY })
+  await none.page.getByRole('link', { name: '우리 아이 사진 등록' }).tap(); await at(none.page, '/pets/new'); check('등록 전에는 등록 화면으로 이동', true)
+  await none.context.close()
+})
+await section('키보드 입력', async () => {
+  const { page, context } = await open({ seed: LEGACY })
+  const cdp = await context.newCDPSession(page)
+  // 휴대폰의 한글 자판처럼 조합 상태로 한 자씩 넣는다. 자판은 입력칸이 초점을 잃는 순간 닫히므로 blur 횟수를 센다.
+  const compose = async (field, syllables) => {
+    await field.tap(); await field.evaluate((el) => { window.__blurs = 0; el.addEventListener('blur', () => { window.__blurs += 1 }) })
+    for (const [steps, done] of syllables) {
+      for (const text of steps) { await cdp.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length }); await page.waitForTimeout(70) }
+      await cdp.send('Input.insertText', { text: done }); await page.waitForTimeout(70)
+    }
+    return { value: await field.inputValue(), blurs: await page.evaluate(() => window.__blurs), focused: await field.evaluate((el) => el === document.activeElement) }
+  }
+  const NAME = [[['ㅇ', '예'], '예'], [['ㅇ', '으', '은'], '은']]
+  await nav(page, '우리집'); await page.getByRole('button', { name: '닉네임 변경' }).tap(); const nick = sheet(page).getByRole('textbox')
+  await nick.fill('')
+  const a = await compose(nick, NAME)
+  check('보호자 닉네임: 한글 조합 중 초점·글자 유지', a.value === '예은' && a.blurs === 0 && a.focused, JSON.stringify(a))
+  await sheet(page).getByRole('button', { name: '저장' }).tap(); await sheet(page).waitFor({ state: 'detached' })
+  check('저장 후 화면에 표시되고 입력칸이 닫힘', (await dbUntil(page, (d) => d.caregiverName === '예은')).caregiverName === '예은' && (await page.evaluate(() => !/INPUT|TEXTAREA/.test(document.activeElement.tagName))))
+  await nav(page, '촬영'); await page.getByLabel('앨범에서 미소 사진 선택').setInputFiles(file('k.jpg', clay)); await sheet(page).waitFor(); await page.waitForTimeout(200)
+  const b = await compose(sheet(page).getByLabel(/메모/), NAME)
+  check('사진 메모: 한글 조합 중 초점·글자 유지', b.value === '예은' && b.blurs === 0, JSON.stringify(b))
+  await sheet(page).getByRole('button', { name: '닫기' }).tap()
+  await nav(page, '기록'); await page.getByRole('button', { name: '기록 추가', exact: true }).tap(); await sheet(page).getByRole('button', { name: '건강 메모' }).or(sheet(page).getByRole('button', { name: '메모' })).first().tap()
+  const c = await compose(sheet(page).getByLabel(/메모/), NAME)
+  check('건강 메모: 한글 조합 중 초점·글자 유지', c.value === '예은' && c.blurs === 0, JSON.stringify(c))
+  await sheet(page).getByRole('button', { name: '닫기' }).tap(); await sheet(page).waitFor({ state: 'detached' }); await nav(page, '우리집')
+  for (const [nickname, title] of [['예은', '예은 견주님'], ['예은 견주님', '예은 견주님'], ['지우 엄마', '지우 엄마'], ['보리 견주', '보리 견주님'], ['', '우리 아이 견주님']]) {
+    await page.getByRole('button', { name: /닉네임/ }).tap(); await sheet(page).getByRole('textbox').fill(nickname); await sheet(page).getByRole('button', { name: '저장' }).tap(); await sheet(page).waitFor({ state: 'detached' })
+    check(`호칭: '${nickname}' → ${title}`, await page.getByText(title, { exact: true }).isVisible())
+  }
+  // 키보드가 화면을 덮는 기기를 흉내 낸다. (높이 300px)
+  await page.getByRole('button', { name: /닉네임/ }).tap(); await sheet(page).waitFor(); await page.evaluate(() => document.documentElement.style.setProperty('--keyboard', '300px')); await page.waitForTimeout(400)
+  const save = await sheet(page).getByRole('button', { name: '저장' }).boundingBox(); const input = await sheet(page).getByRole('textbox').boundingBox()
+  check('키보드가 떠도 입력칸과 저장 버튼이 그 위에 보임', save.y + save.height <= 500 && input.y > 0, `저장 버튼 아래쪽 ${Math.round(save.y + save.height)}px / 보이는 높이 500px`)
+  await context.close()
 })
 await section('배지', async () => {
   const run = (days) => days.map((d, i) => ({ ...LEGACY.brushSessions[0], id: `x${i}`, date: key(-d) }))
@@ -674,7 +744,7 @@ await section('접근성', async () => {
   await visitPath(page, '/brush'); await page.getByRole('button', { name: '양치 시작하기' }).tap(); await audit(page, '양치 중')
   await context.close()
   const fresh = await open()
-  await audit(fresh.page, '첫 실행'); await fresh.page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap(); await audit(fresh.page, '예시 홈')
+  await audit(fresh.page, '첫 실행'); await fresh.page.goto(`${url}/?demo=1`); await fresh.page.getByText('예시 체험 중이에요').waitFor(); await audit(fresh.page, '예시 홈')
   await fresh.context.close()
   writeFileSync(`${OUT}/axe.json`, JSON.stringify([...found], null, 1))
   const count = (test) => [...found].filter(([, v]) => test(v[0]))

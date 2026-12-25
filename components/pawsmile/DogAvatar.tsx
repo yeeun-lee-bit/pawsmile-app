@@ -94,7 +94,7 @@ function renderPhoto(photo: PetPhoto, name: string, decorative: boolean) {
       <img
         src={photo.dataUrl}
         alt={decorative ? '' : `${name || '우리 아이'} 프로필 사진`}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover object-[center_22%]"
       />
     )
   }

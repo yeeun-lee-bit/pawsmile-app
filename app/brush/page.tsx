@@ -9,6 +9,7 @@ import { todayKey } from '@/lib/pawsmile/date'
 import { BACK_EVENT, isNativeApp, setNativeKeepAwake } from '@/lib/pawsmile/native'
 import { getBrushedDates, getStreak, sessionsFor } from '@/lib/pawsmile/selectors'
 import { playChime, unlockAudio } from '@/lib/pawsmile/sound'
+import { josa } from '@/lib/pawsmile/korean'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { useReducedMotion } from '@/lib/pawsmile/useReducedMotion'
 import { cn } from '@/lib/utils'
@@ -254,7 +255,7 @@ export default function BrushPage() {
       ? `${petLabel}와의 2분이 기록됐어요.${streak > 0 ? ` 지금 ${streak}일 연속 양치 중이에요.` : ''}`
       : status === 'running' || status === 'paused'
         ? '서두르지 않아도 괜찮아요. 30초씩 네 구역을 차례로 닦아요.'
-        : `${petLabel}와 함께하는 작은 습관, 2분이면 충분해요.`
+        : `${josa(petLabel, '과', '와')} 함께하는 작은 습관, 2분이면 충분해요.`
 
   return (
     <div className="screen-enter relative flex min-h-dvh flex-col overflow-hidden bg-background px-5 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-[max(env(safe-area-inset-top),0.9rem)]">

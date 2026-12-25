@@ -3,12 +3,14 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { todayKey } from '@/lib/pawsmile/date'
+import { isNativeApp } from '@/lib/pawsmile/native'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { usePath } from '@/lib/pawsmile/usePath'
 import { cn } from '@/lib/utils'
 import { AmbientMusic } from './AmbientMusic'
 import { BottomNav } from './BottomNav'
 import { BrandLockup } from './Brand'
+import { KeyboardInset } from './KeyboardInset'
 import { NativeBridge } from './NativeBridge'
 import { Onboarding } from './Onboarding'
 
@@ -94,10 +96,15 @@ function DemoBar() {
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePath()
-  const { hydrated, data, savedData, toast, demoMode, endDemo, completeOnboarding, notify } = usePawsmile()
+  const { hydrated, data, savedData, toast, demoMode, startDemo, endDemo, completeOnboarding, notify } = usePawsmile()
   const isTab = TAB_PATHS.includes(pathname)
   const completeOnboardingAfterDemo = useRef(false)
   const dayKey = useDayKey()
+
+  // 예시 기록은 사용자 화면에 노출하지 않는다. 시험·소개용으로 웹에서 ?demo=1일 때만 켠다.
+  useEffect(() => {
+    if (!isNativeApp() && new URLSearchParams(window.location.search).get('demo') === '1') startDemo()
+  }, [startDemo])
 
   // 예시를 보다가 등록을 시작하면 예시를 닫아, 실제 아이가 예시에 섞이거나 사라지지 않게 한다.
   const leavingDemo = demoMode && pathname === '/pets/new'
@@ -116,6 +123,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh justify-center bg-canvas">
       <NativeBridge />
+      <KeyboardInset />
       <div className="relative min-h-dvh w-full max-w-[430px] bg-background md:shadow-[0_0_80px_rgba(36,55,44,0.09)]">
         {!hydrated ? (
           <Splash />

@@ -41,15 +41,28 @@ export function ToothIcon({
   )
 }
 
+/** 브랜드 심볼인 발바닥. 앱 아이콘(public/icon.svg)과 같은 그림 */
+function PawMark() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true" fill="currentColor">
+      <ellipse cx="32" cy="41" rx="12.5" ry="10.5" />
+      <ellipse cx="17.5" cy="29" rx="5" ry="6.5" transform="rotate(-22 17.5 29)" />
+      <ellipse cx="26" cy="19.5" rx="5" ry="6.8" transform="rotate(-8 26 19.5)" />
+      <ellipse cx="38" cy="19.5" rx="5" ry="6.8" transform="rotate(8 38 19.5)" />
+      <ellipse cx="46.5" cy="29" rx="5" ry="6.5" transform="rotate(22 46.5 29)" />
+    </svg>
+  )
+}
+
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex h-10 w-10 items-center justify-center rounded-[14px] bg-primary text-primary-foreground',
+        'inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-[14px] bg-[#1D3125] text-[#F6F3E9]',
         className,
       )}
     >
-      <ToothIcon className="h-[22px] w-[22px]" />
+      <PawMark />
     </span>
   )
 }

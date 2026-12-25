@@ -252,11 +252,18 @@ export function normalizeData(raw: unknown): AppData | null {
       ? requestedActive
       : (pets[0]?.id ?? null)
 
+  // 이전 버전은 처음 고른 사진을 등록한 아이에게 넘기지 않았다. 아이가 하나이고 사진이 비어 있으면 그 아이의 사진이다.
+  let heroPhoto = safeDataUrl(raw.heroPhoto)
+  if (heroPhoto && pets.length === 1 && pets[0].photo === null) {
+    pets[0].photo = { kind: 'image', dataUrl: heroPhoto }
+    heroPhoto = null
+  }
+
   const web = normalizeWeb(raw.web)
   return {
     version: 1,
     onboardedAt: typeof raw.onboardedAt === 'string' ? raw.onboardedAt : null,
-    heroPhoto: safeDataUrl(raw.heroPhoto),
+    heroPhoto,
     caregiverName: text(raw.caregiverName, 24),
     pets,
     activePetId,

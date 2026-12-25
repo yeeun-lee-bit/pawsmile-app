@@ -18,6 +18,7 @@ import {
   GENDER_LABELS,
   NEUTERED_LABELS,
 } from '@/lib/pawsmile/labels'
+import { josa } from '@/lib/pawsmile/korean'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import type {
   CharacterColor,
@@ -120,8 +121,11 @@ function ChoiceRow<T extends string>({
 
 export function PetForm({ pet }: { pet?: Pet }) {
   const router = useRouter()
-  const { addPet, updatePet, deletePet, notify } = usePawsmile()
+  const { data, addPet, updatePet, deletePet, setHeroPhoto, notify } = usePawsmile()
   const editing = Boolean(pet)
+  // 첫 아이를 등록할 때만 처음 실행 때 고른 사진을 이어받는다. 둘째부터는 다른 아이의 사진이 섞이지 않게 비워 둔다.
+  const first = !pet && data.pets.length === 0
+  const carried: PetPhoto | null = first && data.heroPhoto ? { kind: 'image', dataUrl: data.heroPhoto } : null
 
   const [name, setName] = useState(pet?.name ?? '')
   const [breed, setBreed] = useState(pet?.breed ?? '')
@@ -130,7 +134,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
   const [weightKg, setWeightKg] = useState<number | null>(pet?.weightKg ?? null)
   const [size, setSize] = useState<DogSize>(pet?.size ?? '')
   const [neutered, setNeutered] = useState<Neutered>(pet?.neutered ?? '')
-  const [photo, setPhoto] = useState<PetPhoto | null>(pet?.photo ?? null)
+  const [photo, setPhoto] = useState<PetPhoto | null>(pet?.photo ?? carried)
 
   const [photoSheet, setPhotoSheet] = useState(false)
   const [breedSheet, setBreedSheet] = useState(false)
@@ -150,6 +154,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
     try {
       const dataUrl = await compressImageFile(file, { maxSize: 1200, quality: 0.82 })
       setPhoto({ kind: 'image', dataUrl })
+      if (first) setHeroPhoto(dataUrl) // 등록을 마치기 전에 다른 화면에 다녀와도 남아 있게 한다
       setPhotoSheet(false)
       notify('사진을 준비했어요.')
     } catch {
@@ -179,11 +184,12 @@ export function PetForm({ pet }: { pet?: Pet }) {
     if (pet) {
       updatePet(pet.id, input)
       notify('우리 아이 정보를 저장했어요.')
-      router.push('/ourhome')
+      if (window.history.length > 1) router.back() // 홈이나 우리집, 들어온 화면으로
+      else router.push('/ourhome')
       return
     }
     const created = addPet(input)
-    notify(`${created.name.trim() || '우리 아이'}를 등록했어요.`)
+    notify(`${josa(created.name.trim() || '우리 아이', '을', '를')} 등록했어요.`)
     router.push('/')
   }
 
@@ -198,7 +204,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
         <div className="relative">
           <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-oat-soft ring-1 ring-line/70">
             {photoPreview ? (
-              <img src={photoPreview} alt="우리 아이 프로필 사진" className="h-full w-full object-cover" />
+              <img src={photoPreview} alt="우리 아이 프로필 사진" className="h-full w-full object-cover object-[center_22%]" />
             ) : character ? (
               <DogCharacterSvg color={character} />
             ) : (
@@ -341,7 +347,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
         </Button>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] border-t border-line/70 bg-background/92 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur-xl">
+      <div className="fixed inset-x-0 bottom-[var(--keyboard,0px)] z-40 mx-auto w-full max-w-[430px] border-t border-line/70 bg-background/92 px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur-xl">
         <Button size="lg" className="w-full" onClick={submit} disabled={busy}>
           {editing ? '저장하기' : '등록하기'}
         </Button>
@@ -388,6 +394,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
               className="w-full text-muted-foreground"
               onClick={() => {
                 setPhoto(null)
+                if (first) setHeroPhoto(null)
                 setPhotoSheet(false)
                 notify('사진을 지웠어요.')
               }}
@@ -453,7 +460,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
           notify('우리 아이 정보와 기록을 삭제했어요.')
           router.push('/ourhome')
         }}
-        title={`${pet?.name.trim() || '우리 아이'}를 삭제할까요?`}
+        title={`${josa(pet?.name.trim() || '우리 아이', '을', '를')} 삭제할까요?`}
         description="이 아이의 양치 기록, 관찰 기록, 미소 사진이 함께 삭제되며 되돌릴 수 없어요."
         confirmLabel="삭제하기"
         cancelLabel="취소"

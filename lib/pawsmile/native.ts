@@ -1,4 +1,7 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+
+/** android/app의 RingerPlugin.java */
+const Ringer = registerPlugin<{ isMuted(): Promise<{ muted: boolean }> }>('Ringer')
 
 /** Android·iOS 앱(WebView) 안에서 실행 중인지 여부. 웹에서는 항상 false. */
 export function isNativeApp(): boolean {
@@ -107,5 +110,18 @@ export async function setNativeKeepAwake(on: boolean): Promise<void> {
     await (on ? KeepAwake.keepAwake() : KeepAwake.allowSleep())
   } catch {
     // 화면이 꺼져도 타이머는 시각 기준으로 계산되어 기록에는 영향이 없다.
+  }
+}
+
+/**
+ * Android WebView의 소리는 벨소리 무음 모드에서도 나므로 직접 확인한다. 확인할 수 없으면 소리를 내지 않는다.
+ * iOS는 무음 스위치를 시스템이 따르고, 웹은 확인할 방법이 없어 false다.
+ */
+export async function isDeviceMuted(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return false
+  try {
+    return (await Ringer.isMuted()).muted
+  } catch {
+    return true
   }
 }
