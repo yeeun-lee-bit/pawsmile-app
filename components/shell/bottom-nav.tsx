@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, Camera, HeartPulse, House, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Camera, HeartPulse, House, PawPrint, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { tr } from '@/lib/i18n'
 
@@ -17,8 +17,8 @@ const TABS: Tab[] = [
   { href: '/home', label: tr("홈"), icon: House },
   { href: '/records', label: tr("기록"), icon: CalendarDays },
   { href: '/capture', label: tr("촬영"), icon: Camera, center: true },
-  { href: '/care', label: tr("케어"), icon: HeartPulse },
-  { href: '/my', label: 'MY', icon: UserRound },
+  { href: '/care', label: tr("건강"), icon: HeartPulse },
+  { href: '/my', label: '우리집', icon: PawPrint },
 ]
 
 function isActive(pathname: string, href: string) {

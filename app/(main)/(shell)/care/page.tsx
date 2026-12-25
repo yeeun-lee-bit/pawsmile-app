@@ -34,7 +34,7 @@ export default function CarePage() {
   return (
     <div className="anim-rise pb-8">
       
-      <ScreenHeader title={tr("케어")} eyebrow="CARE HUB" />
+      <ScreenHeader title={tr("건강")} eyebrow="CARE HUB" />
 
       <div className="px-5">
         
@@ -130,7 +130,7 @@ export default function CarePage() {
           </Link>
         </div>
 
-        <Nearby/><section className="mt-7" aria-label={tr("맞춤 구강 콘텐츠")}>
+        <Link href="/assistant" className="mt-4 block rounded-xl bg-secondary p-4 font-semibold">AI 건강 질문 준비하기 →</Link><Nearby/><section className="mt-7" aria-label={tr("맞춤 구강 콘텐츠")}>
           
           <SectionTitle
             title={tr("{0}에게 맞춘 구강 콘텐츠", [pet.name])}

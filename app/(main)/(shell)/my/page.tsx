@@ -89,7 +89,7 @@ export default function MyPage() {
   return (
     <div className="anim-rise pb-8">
       
-      <ScreenHeader title="MY" eyebrow="MY PAWSMILE" />
+      <ScreenHeader title="우리집" eyebrow="OUR FAMILY" />
 
       <div className="px-5">
         
@@ -107,10 +107,10 @@ export default function MyPage() {
             </span>
             <div className="min-w-0 flex-1">
               
-              <p className="text-[10.5px] font-semibold tracking-[0.2em] text-sage-300">GUARDIAN</p>
+              <p className="text-[10.5px] font-semibold tracking-[0.2em] text-sage-300">MY FAMILY</p>
               <p className="mt-0.5 text-[21px] font-bold leading-tight tracking-tight">
                 
-                {state.guardianName}
+                {state.guardianName || "우리 가족"}
               </p>
               <p className="mt-0.5 text-[12.5px] text-cream/65">
                 
@@ -222,10 +222,10 @@ export default function MyPage() {
           )}
         </section>
 
-        <Preferences />
+
 
         {/* Menu */}
-        {menuGroups.map((group) => (
+        {menuGroups.filter(group=>group.label!==tr("설정")).map((group) => (
           <section key={group.label} className="mt-6" aria-label={group.label}>
             
             <h2 className="mb-2 px-1 text-[11px] font-semibold tracking-[0.2em] text-sage-500">
@@ -262,7 +262,7 @@ export default function MyPage() {
           </section>
         ))}
 
-        <div className="mt-9 flex flex-col items-center text-center">
+        <details className="mt-6 rounded-2xl border p-4"><summary className="cursor-pointer text-sm font-semibold">앱 설정</summary><div className="mt-3 divide-y">{[{href:'/my/notifications',title:'양치 시간 설정',desc:'매일 양치할 시간 정하기'},{href:'/my/data',title:'기록 백업 및 삭제',desc:'내 기록 내보내기 또는 삭제하기'}].map(item=><Link key={item.href} href={item.href} className="block py-3"><p className="text-sm font-semibold">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.desc}</p></Link>)}</div></details><div className="mt-9 flex flex-col items-center text-center">
           
           <div className="flex items-center gap-2 text-forest">
             
