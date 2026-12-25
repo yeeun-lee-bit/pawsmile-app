@@ -1,0 +1,367 @@
+'use client'
+
+import Link from 'next/link'
+import {
+  Award,
+  ChevronRight,
+  FileText,
+  PawPrint,
+  Plus,
+  Settings,
+} from 'lucide-react'
+import { useState } from 'react'
+import { PetAvatar } from '@/components/pawsmile/DogAvatar'
+import { Button, ButtonLink } from '@/components/pawsmile/Button'
+import { LegalSheets, type LegalKey } from '@/components/pawsmile/LegalSheets'
+import { Sheet } from '@/components/pawsmile/Sheet'
+import { ToothIcon } from '@/components/pawsmile/Brand'
+import { ageLabel } from '@/lib/pawsmile/date'
+import { DOG_SIZE_LABELS } from '@/lib/pawsmile/labels'
+import { getFamilyStats } from '@/lib/pawsmile/selectors'
+import { usePawsmile } from '@/lib/pawsmile/store'
+import { cn } from '@/lib/utils'
+
+export function OurHomeClient() {
+  const { data, activePet, setActivePet, setCaregiverName, notify } = usePawsmile()
+  const [nameOpen, setNameOpen] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [legal, setLegal] = useState<LegalKey>(null)
+
+  const stats = getFamilyStats(data)
+  const caregiver = data.caregiverName.trim()
+  const earnedBadges = stats.badges.filter((badge) => badge.earned).length
+
+  const openNameSheet = () => {
+    setNameDraft(data.caregiverName)
+    setNameOpen(true)
+  }
+
+  const saveName = () => {
+    setCaregiverName(nameDraft)
+    setNameOpen(false)
+    notify(nameDraft.trim() ? '보호자 닉네임을 저장했어요.' : '보호자 닉네임을 비웠어요.')
+  }
+
+  return (
+    <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <header className="flex items-center justify-between gap-3 py-2">
+        <div>
+          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">함께하는 공간</p>
+          <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
+            우리집
+          </h1>
+        </div>
+        <Link
+          href="/settings"
+          aria-label="설정"
+          className="pressable flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-foreground"
+        >
+          <Settings className="h-[19px] w-[19px]" aria-hidden="true" />
+        </Link>
+      </header>
+
+      <section
+        aria-labelledby="caregiver-heading"
+        className="mt-3 overflow-hidden rounded-[26px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p id="caregiver-heading" className="text-[12px] font-semibold text-primary-foreground/75">
+            보호자
+          </p>
+          <button
+            type="button"
+            onClick={openNameSheet}
+            className="pressable min-h-9 rounded-full border border-white/20 px-3 text-[13px] font-medium text-primary-foreground/90"
+          >
+            {caregiver ? '닉네임 변경' : '닉네임 정하기'}
+          </button>
+        </div>
+        <p className="mt-1.5 font-serif text-[25px] leading-[1.35] tracking-[-0.03em]">
+          {caregiver || '아직 이름이 없어요'}
+        </p>
+        <p className="mt-2 text-[13px] leading-relaxed text-primary-foreground/80">
+          {stats.totalSessions > 0
+            ? `지금까지 ${stats.totalDays}일, 함께 ${stats.totalSessions}번 양치했어요.`
+            : '첫 양치를 기록하면 우리집의 기록이 여기서 시작돼요.'}
+        </p>
+
+        <div className="mt-4 flex items-center gap-1 rounded-[18px] bg-white/10 px-2 py-3">
+          <div className="flex-1 text-center">
+            <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
+              {stats.totalSessions}
+            </p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/75">함께한 양치</p>
+          </div>
+          <span className="h-7 w-px bg-white/15" aria-hidden="true" />
+          <div className="flex-1 text-center">
+            <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
+              {stats.bestStreak}
+            </p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/75">최고 연속 일수</p>
+          </div>
+          <span className="h-7 w-px bg-white/15" aria-hidden="true" />
+          <div className="flex-1 text-center">
+            <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
+              {earnedBadges}
+              <span className="ml-0.5 text-[12px] font-semibold text-primary-foreground/70">
+                /{stats.badges.length}
+              </span>
+            </p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/75">스마일 배지</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="pets-heading" className="mt-7">
+        <div className="flex items-end justify-between gap-3 px-0.5">
+          <h2
+            id="pets-heading"
+            className="text-[17px] font-bold tracking-[-0.02em] text-foreground"
+          >
+            우리 아이들
+          </h2>
+          {data.pets.length > 0 ? (
+            <span className="text-[13px] text-muted-foreground">{data.pets.length}명</span>
+          ) : null}
+        </div>
+
+        {data.pets.length === 0 ? (
+          <div className="mt-3 rounded-[24px] border border-dashed border-line bg-card/70 px-5 py-7 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage-soft text-primary">
+              <PawPrint className="h-[24px] w-[24px]" aria-hidden="true" />
+            </span>
+            <p className="mt-3 text-[15px] font-semibold text-foreground">아직 등록한 아이가 없어요</p>
+            <p className="mx-auto mt-1.5 max-w-[250px] text-pretty text-[13px] leading-relaxed text-muted-foreground">
+              지금도 양치와 관찰 기록은 그대로 저장돼요. 이름과 사진을 더하면 기록이 아이별로
+              나뉘어 쌓여요.
+            </p>
+            <ButtonLink href="/pets/new" size="md" className="mt-4 w-full">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              우리 아이 등록하기
+            </ButtonLink>
+          </div>
+        ) : (
+          <ul className="mt-3 space-y-2.5">
+            {data.pets.map((pet) => {
+              const active = pet.id === activePet?.id
+              const meta = [
+                pet.breed,
+                pet.size ? DOG_SIZE_LABELS[pet.size] : '',
+                ageLabel(pet.birthDate),
+              ]
+                .filter(Boolean)
+                .join(' · ')
+              return (
+                <li
+                  key={pet.id}
+                  className={cn(
+                    'flex items-center gap-3 rounded-[22px] border bg-card p-3',
+                    active ? 'border-primary/35' : 'border-line',
+                  )}
+                >
+                  <Link
+                    href={`/pets/edit?id=${encodeURIComponent(pet.id)}`}
+                    className="pressable flex min-w-0 flex-1 items-center gap-3"
+                    aria-label={`${pet.name || '우리 아이'} 정보 수정`}
+                  >
+                    <PetAvatar pet={pet} size="md" decorative />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-[16px] font-bold tracking-[-0.02em] text-foreground">
+                          {pet.name.trim() || '우리 아이'}
+                        </span>
+                        {active ? (
+                          <span className="shrink-0 rounded-full bg-sage-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            함께하는 중
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+                        {meta || '정보를 더 채워보세요'}
+                      </span>
+                    </span>
+                  </Link>
+                  {active ? (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-soft text-primary">
+                      <ToothIcon className="h-[20px] w-[20px]" />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePet(pet.id)
+                        notify(`${pet.name.trim() || '우리 아이'}와 함께할게요.`)
+                      }}
+                      className="pressable min-h-11 shrink-0 rounded-full border border-line px-3.5 text-[13px] font-semibold text-foreground"
+                    >
+                      함께하기
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {data.pets.length > 0 ? (
+          <ButtonLink href="/pets/new" variant="outline" size="md" className="mt-2.5 w-full">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            우리 아이 추가
+          </ButtonLink>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="badges-heading" className="mt-7">
+        <div className="flex items-end justify-between gap-3 px-0.5">
+          <h2
+            id="badges-heading"
+            className="text-[17px] font-bold tracking-[-0.02em] text-foreground"
+          >
+            스마일 배지
+          </h2>
+          <span className="text-[13px] text-muted-foreground">
+            {earnedBadges}/{stats.badges.length}
+          </span>
+        </div>
+        <ul className="mt-3 grid grid-cols-4 gap-2">
+          {stats.badges.map((badge) => (
+            <li
+              key={badge.id}
+              className={cn(
+                'rounded-[20px] border px-2 py-3.5 text-center',
+                badge.earned ? 'border-oat/70 bg-oat-soft' : 'border-line bg-card/60',
+              )}
+            >
+              <span
+                className={cn(
+                  'mx-auto flex h-10 w-10 items-center justify-center rounded-full',
+                  badge.earned ? 'bg-card text-primary' : 'bg-muted text-muted-foreground/50',
+                )}
+                aria-hidden="true"
+              >
+                <Award className="h-[20px] w-[20px]" />
+              </span>
+              <span
+                className={cn(
+                  'mt-2 block text-[12px] font-semibold leading-tight',
+                  badge.earned ? 'text-foreground' : 'text-muted-foreground/70',
+                )}
+              >
+                {badge.threshold}일
+              </span>
+              <span className="sr-only">
+                {badge.name} 배지, {badge.earned ? '획득' : `${badge.threshold}일 연속 양치에 획득`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="manage-heading" className="mt-7">
+        <h2 id="manage-heading" className="sr-only">
+          기록과 설정
+        </h2>
+        <ul className="overflow-hidden rounded-[22px] border border-line bg-card">
+          <li>
+            <Link
+              href="/report"
+              className="pressable flex min-h-[62px] items-center gap-3 px-4 py-3"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage-soft text-primary">
+                <FileText className="h-[19px] w-[19px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-foreground">건강 리포트</span>
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                  진료 전에 보여드리는 기록
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+            </Link>
+          </li>
+          <li className="border-t border-line/80">
+            <Link
+              href="/settings"
+              className="pressable flex min-h-[62px] items-center gap-3 px-4 py-3"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-oat-soft text-primary">
+                <Settings className="h-[19px] w-[19px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-semibold text-foreground">설정</span>
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                  양치 시간, 소리, 데이터 관리
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+            </Link>
+          </li>
+        </ul>
+      </section>
+
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-2 text-[12px] text-muted-foreground">
+        <button
+          type="button"
+          onClick={() => setLegal('privacy')}
+          className="min-h-9 underline-offset-2 hover:underline"
+        >
+          개인정보처리방침
+        </button>
+        <span className="h-3 w-px bg-line" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => setLegal('terms')}
+          className="min-h-9 underline-offset-2 hover:underline"
+        >
+          이용약관
+        </button>
+        <span className="h-3 w-px bg-line" aria-hidden="true" />
+        <button
+          type="button"
+          onClick={() => setLegal('about')}
+          className="min-h-9 underline-offset-2 hover:underline"
+        >
+          앱 정보
+        </button>
+      </div>
+
+      <Sheet
+        open={nameOpen}
+        onClose={() => setNameOpen(false)}
+        title="보호자 닉네임"
+        description="우리집에서 부를 이름이에요. 비워 두어도 괜찮아요."
+        footer={
+          <div className="flex gap-2.5">
+            <Button variant="outline" className="flex-1" onClick={() => setNameOpen(false)}>
+              취소
+            </Button>
+            <Button className="flex-1" onClick={saveName}>
+              저장
+            </Button>
+          </div>
+        }
+      >
+        <label htmlFor="caregiver-input" className="sr-only">
+          보호자 닉네임
+        </label>
+        <input
+          id="caregiver-input"
+          value={nameDraft}
+          onChange={(event) => setNameDraft(event.target.value.slice(0, 24))}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+              event.preventDefault()
+              saveName()
+            }
+          }}
+          placeholder="예: 지우 엄마"
+          autoComplete="nickname"
+          maxLength={24}
+          className="h-14 w-full rounded-[16px] border border-line bg-card px-4 text-[16px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+      </Sheet>
+
+      <LegalSheets which={legal} onClose={() => setLegal(null)} />
+    </div>
+  )
+}

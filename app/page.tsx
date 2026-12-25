@@ -1,0 +1,128 @@
+'use client'
+
+import Link from 'next/link'
+import { ChevronRight, PawPrint } from 'lucide-react'
+import { BrushingCard } from '@/components/pawsmile/BrushingCard'
+import { Wordmark } from '@/components/pawsmile/Brand'
+import { DogAvatar, PetAvatar } from '@/components/pawsmile/DogAvatar'
+import { HomeCare } from '@/components/pawsmile/HomeCare'
+import { SmileGarden } from '@/components/pawsmile/SmileGarden'
+import { ageLabel, formatMonthDay, todayKey, weekdayKo } from '@/lib/pawsmile/date'
+import { usePawsmile } from '@/lib/pawsmile/store'
+
+export default function HomePage() {
+  const { data, activePet, activePetId } = usePawsmile()
+  const today = todayKey()
+  const dateLine = `${formatMonthDay(today)} ${weekdayKo(today)}요일`
+  const petName = activePet?.name.trim() || (activePet ? '우리 아이' : null)
+  const greeting = petName ? `${petName}의 오늘도 함께해요.` : '오늘도 우리 아이의 하루를 함께해요.'
+
+  const customPhoto =
+    activePet?.photo?.kind === 'image'
+      ? activePet.photo.dataUrl
+      : !activePet && data.heroPhoto
+        ? data.heroPhoto
+        : null
+  const character = activePet?.photo?.kind === 'character' ? activePet.photo : null
+
+  return (
+    <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <header className="flex items-center justify-between gap-3 py-2">
+        <Link href="/" aria-label="PAWSMILE 홈" className="pressable inline-flex min-h-11 items-center">
+          <Wordmark className="text-[23px]" />
+        </Link>
+        <Link
+          href="/ourhome"
+          aria-label={activePet ? `${petName} 프로필 보기` : '우리집으로 이동'}
+          className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5 shadow-[0_2px_10px_rgba(36,55,44,0.04)]"
+        >
+          {activePet ? (
+            <PetAvatar pet={activePet} size="sm" decorative />
+          ) : (
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sage-soft text-primary">
+              <PawPrint className="h-5 w-5" aria-hidden="true" />
+            </span>
+          )}
+          <span className="max-w-[86px] truncate text-[13px] font-semibold text-foreground">
+            {petName ?? '우리집'}
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+        </Link>
+      </header>
+
+      <div className="stagger">
+        <section className="mt-2" aria-labelledby="home-slogan">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted-foreground">
+            <span className="font-medium text-foreground/75">{dateLine}</span>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-oat" />
+            <span className="truncate">{greeting}</span>
+          </p>
+          <h1
+            id="home-slogan"
+            className="mt-2 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.045em] text-foreground"
+          >
+            매일의 양치,
+            <br />
+            <span className="text-primary">더 오래 함께하는 시간.</span>
+          </h1>
+        </section>
+
+        <section aria-label={petName ? `${petName}의 사진` : '우리 아이의 오늘'} className="mt-4">
+          <div className="relative overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">
+            <div className="aspect-[3/2] w-full">
+              {customPhoto ? (
+                <img
+                  src={customPhoto}
+                  alt={`${petName ?? '우리 아이'}의 사진`}
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : character ? (
+                <div className="flex h-full w-full items-center justify-center bg-[#F5EDE2]">
+                  <DogAvatar
+                    color={character.color}
+                    className="aspect-square h-[88%] shadow-[0_24px_50px_-24px_rgba(36,55,44,0.35)]"
+                    label={`${petName ?? '우리 아이'}의 강아지 캐릭터`}
+                  />
+                </div>
+              ) : (
+                <img
+                  src="/images/hero-dog.webp"
+                  alt="세이지빛 벽과 밝은 나무 바닥 사이에 앉아 환하게 웃는 크림색 강아지"
+                  className="h-full w-full object-cover object-[center_18%]"
+                  fetchPriority="high"
+                />
+              )}
+            </div>
+          </div>
+
+          {activePet && ageLabel(activePet.birthDate) ? (
+            <p className="mt-2.5 text-center text-[13px] text-muted-foreground">
+              <span className="font-semibold text-foreground">{petName}</span> · {ageLabel(activePet.birthDate)}
+            </p>
+          ) : null}
+
+          {!activePet ? (
+            <Link
+              href="/pets/new"
+              className="pressable mt-3 flex min-h-12 items-center justify-between gap-3 rounded-[18px] border border-line bg-card px-4 py-2.5 text-[13px] text-foreground shadow-[0_2px_10px_rgba(36,55,44,0.03)]"
+            >
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <PawPrint className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="truncate">
+                  {data.heroPhoto
+                    ? '사진 속 아이의 이름을 알려주세요'
+                    : '우리 아이를 등록하고 사진을 올려보세요'}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </section>
+
+        <BrushingCard />
+        <SmileGarden />
+        <HomeCare />
+      </div>
+    </div>
+  )
+}

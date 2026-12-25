@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 카메라 촬영 임시 파일 -->
+    <external-path name="my_images" path="." />
+    <!-- 공유 화면으로 넘기는 백업·사진 임시 파일 -->
+    <cache-path name="my_cache_images" path="." />
+</paths>

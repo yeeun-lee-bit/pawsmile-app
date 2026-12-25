@@ -1,0 +1,199 @@
+name: Android 빌드 (APK · AAB)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 타입 검사 · 빌드 · 기능 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - name: 웹 빌드
+        run: pnpm build
+      - name: 앱용 정적 빌드
+        run: pnpm build:app
+      - name: 휴대폰 크기 화면 기능 테스트
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 14
+
+  android:
+    name: Android 빌드
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # secrets는 if 조건에서 직접 쓸 수 없어 등록 여부만 전달한다. (포크의 PR에는 전달되지 않는다)
+      HAS_SIGNING: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: pnpm install --frozen-lockfile
+      - name: 웹 화면을 Android 프로젝트에 넣기
+        run: pnpm android:sync
+      - name: Android SDK 라이선스 동의
+        run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+      - name: 테스트용 APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/pawsmile-debug.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pawsmile-debug-apk
+          path: ${{ runner.temp }}/apk/pawsmile-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Android 라이브러리 취약점 점검
+        run: |
+          (cd android && ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath) > deps.txt
+          node scripts/audit-android.mjs deps.txt
+
+      # 서명 절차와 출시 빌드를 시험하기 위한 일회용 키. 저장하지 않으며 출시에 쓰지 않는다.
+      - name: 시험용 파일 (업데이트용 버전 2, 일회용 키로 서명한 출시 빌드)
+        working-directory: android
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/throwaway.jks" ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 16)" ANDROID_KEY_ALIAS=throwaway
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname CN=throwaway
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep 'jar verified'
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^package|targetSdk|minSdk|uses-permission|application-label:"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/release-throwaway.apk"
+          rm -rf app/build/outputs/apk/release app/build/outputs/bundle/release
+          ./gradlew --no-daemon assembleDebug -Ppawsmile.versionCode=2
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/debug-v2.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: internal-device-test-files
+          path: ${{ runner.temp }}/apk
+          retention-days: 1
+
+      # ---- 서명 정보가 없을 때: 빌드 확인용 미서명 파일 ----
+      - name: 미서명 출시 파일 (설치·업로드 불가, 빌드 확인용)
+        if: env.HAS_SIGNING != 'true'
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          echo "::warning::서명용 Secrets가 없어 미서명 파일만 만들었습니다. Google Play에 올릴 수 없습니다."
+      - uses: actions/upload-artifact@v7
+        if: env.HAS_SIGNING != 'true'
+        with:
+          name: pawsmile-release-UNSIGNED
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      # ---- 서명 정보가 있을 때: 출시용 파일 ----
+      - name: 앱 ID 확인
+        if: env.HAS_SIGNING == 'true'
+        run: |
+          if grep -q '^pawsmile.applicationId=com\.example\.' android/gradle.properties; then
+            echo "::error::앱 ID가 아직 임시값입니다. android/gradle.properties 의 pawsmile.applicationId 를 정한 뒤 다시 실행하세요."
+            exit 1
+          fi
+      - name: 서명된 APK · AAB
+        if: env.HAS_SIGNING == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/pawsmile-upload.jks
+        run: |
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: 서명 확인
+        if: env.HAS_SIGNING == 'true'
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose android/app/build/outputs/apk/release/*.apk
+          jarsigner -verify android/app/build/outputs/bundle/release/*.aab | tee /tmp/aab.txt
+          grep -q 'jar verified' /tmp/aab.txt
+      - uses: actions/upload-artifact@v7
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: pawsmile-release-signed
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  device:
+    name: Android 에뮬레이터 시험
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: internal-device-test-files
+          path: apk
+      - name: 에뮬레이터 가속 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          script: node tests/device.mjs apk/pawsmile-debug.apk apk/debug-v2.apk apk/release-throwaway.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: device-results
+          path: device-results
+          retention-days: 14

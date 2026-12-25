@@ -1,0 +1,212 @@
+// 사용법: node tests/device.mjs <debug.apk> <debug-v2.apk> <release-signed.apk>
+// 연결된 Android 기기·에뮬레이터에서 실제 APK를 설치해 확인한다. 기기에 있던 PAWSMILE 데이터는 지워진다.
+import { _android } from 'playwright-core'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+const [debugApk, upgradeApk, releaseApk] = process.argv.slice(2)
+const PKG = 'com.lystudio.pawsmile'
+const OUT = 'device-results'
+mkdirSync(OUT, { recursive: true })
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1e8 })
+const sh = (command) => adb('shell', command)
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const results = []
+function check(name, ok, info = '') {
+  results.push({ name, ok: Boolean(ok), info: String(info) })
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info !== '' ? ` — ${info}` : ''}`)
+}
+async function step(name, fn) {
+  try { await fn() } catch (error) {
+    shot(`fail-${results.length}`)
+    check(`${name}: 끝까지 실행`, false, String(error.message).split('\n').slice(0, 3).join(' | '))
+  }
+}
+function shot(name) {
+  writeFileSync(`${OUT}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }))
+}
+async function until(fn, ms = 15_000, gap = 500) {
+  const end = Date.now() + ms
+  for (;;) {
+    let value
+    try { value = await fn() } catch { value = undefined }
+    if (value || Date.now() > end) return value
+    await sleep(gap)
+  }
+}
+const top = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true')
+const ui = () => { sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true'); return sh('cat /sdcard/ui.xml') }
+function node(xml, pattern) {
+  for (const tag of xml.match(/<node [^>]*>/g) ?? []) {
+    if (!pattern.test(tag)) continue
+    const [, x1, y1, x2, y2] = tag.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
+    if (x2 > x1 && y2 > y1) return { x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 }
+  }
+}
+async function tapUi(pattern, ms = 20_000) {
+  const spot = await until(() => node(ui(), pattern), ms)
+  if (!spot) throw new Error(`화면에서 찾지 못함: ${pattern}`)
+  sh(`input tap ${spot.x} ${spot.y}`)
+}
+const launch = () => sh(`am start -W -n ${PKG}/${PKG}.MainActivity`)
+
+const [device] = await _android.devices()
+device.setDefaultTimeout(60_000)
+async function open() {
+  launch()
+  const view = await device.webView({ pkg: PKG })
+  const page = await view.page()
+  page.setDefaultTimeout(20_000)
+  await page.waitForSelector('main#main:not(:has-text("준비하고"))')
+  return page
+}
+async function restart() { sh(`am force-stop ${PKG}`); await sleep(1500); return open() }
+const readDb = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const request = indexedDB.open('pawsmile-main', 1)
+  request.onerror = () => reject(request.error)
+  request.onsuccess = () => { const get = request.result.transaction('kv').objectStore('kv').get('state'); get.onsuccess = () => { request.result.close(); resolve(get.result) } }
+}))
+const at = (page, path) => page.waitForFunction((p) => location.pathname.replace(/\/$/, '') === p.replace(/\/$/, ''), path)
+const nav = (page, name) => page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('link', { name, exact: true }).click()
+
+console.log(`Android ${sh('getprop ro.build.version.release').trim()} (API ${sh('getprop ro.build.version.sdk').trim()})`)
+sh('settings put global window_animation_scale 0; settings put system screen_off_timeout 30000; svc power stayon false')
+try { adb('uninstall', PKG) } catch {}
+adb('logcat', '-c')
+
+let page
+await step('설치·첫 실행', async () => {
+  adb('install', debugApk)
+  page = await open()
+  check('APK 설치·첫 실행', await page.getByText('우리 아이의 미소를').isVisible(), await page.evaluate(() => navigator.userAgent.match(/Chrome\/[\d.]+/)[0]))
+  await sleep(1500); shot('01-onboarding')
+  await page.getByRole('button', { name: '건너뛰기' }).click()
+  await page.getByRole('link', { name: '우리 아이를 등록하고 사진을 올려보세요' }).click(); await at(page, '/pets/new')
+  await page.getByLabel('이름').fill('보리'); await page.getByRole('button', { name: '오트 캐릭터' }).or(page.locator('[aria-label$="캐릭터"]').first()).first().click()
+  await page.getByRole('button', { name: '등록하기' }).click(); await at(page, '/')
+  for (const [name, path] of [['기록', '/record'], ['촬영', '/check'], ['건강', '/health'], ['우리집', '/ourhome'], ['홈', '/']]) { await nav(page, name); await at(page, path) }
+  check('하단 탭 5개 이동', true)
+  await sleep(800); shot('02-home')
+})
+await step('화면 영역', async () => {
+  await nav(page, '우리집'); await page.getByRole('link', { name: '설정', exact: true }).click(); await at(page, '/settings'); await sleep(800)
+  shot('03-settings')
+  const info = await page.evaluate(() => { const p = document.createElement('div'); p.style.paddingTop = 'env(safe-area-inset-top)'; document.body.append(p); const inset = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return { inset, y: document.querySelector('[aria-label="뒤로 가기"]').getBoundingClientRect().top, over: document.documentElement.scrollWidth - innerWidth } })
+  check('상태 표시줄과 상단 버튼이 겹치지 않음', info.y >= info.inset && info.over <= 0, JSON.stringify(info))
+})
+await step('알림', async () => {
+  await page.getByRole('switch', { name: '양치 알림' }).click()
+  await tapUi(/permission_allow_button"/); check('알림 권한 창이 뜨고 허용됨', true)
+  await page.getByText('알려드릴게요').waitFor()
+  const now = new Date(Date.now() + 3 * 60_000)
+  const [h, m] = sh('date +%H:%M -d @' + Math.floor(now / 1000)).trim().split(':')
+  await page.getByLabel('기본 양치 시간').fill(`${h}:${m}`)
+  const alarms = await until(() => { const n = (sh('dumpsys alarm').match(new RegExp(`(RTC_WAKEUP|RTC) #\\d+: Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length; return n >= 29 && n })
+  check('30일치 알림이 시스템에 예약됨', alarms >= 29, `${alarms}개`)
+})
+await step('뒤로 가기', async () => {
+  await page.getByRole('button', { name: '개인정보처리방침' }).click(); await page.getByRole('dialog').waitFor()
+  sh('input keyevent 4'); await page.getByRole('dialog').waitFor({ state: 'detached' })
+  check('뒤로 가기: 열린 시트만 닫힘', page.url().includes('/settings'))
+  sh('input keyevent 4'); await at(page, '/ourhome'); check('뒤로 가기: 이전 화면', true)
+})
+await step('백업', async () => {
+  await page.getByRole('link', { name: '설정', exact: true }).click(); await page.getByRole('button', { name: '백업 내보내기' }).click()
+  await page.getByText('PAWSMILE 폴더에 백업을 저장했어요').waitFor()
+  const name = sh('ls /sdcard/Documents/PAWSMILE/').trim()
+  check('Documents/PAWSMILE에 실제 백업 파일 생성·내용 일치', JSON.stringify(JSON.parse(sh(`cat /sdcard/Documents/PAWSMILE/${name}`))) === JSON.stringify(await readDb(page)), name)
+})
+await step('카메라', async () => {
+  await nav(page, '촬영').catch(async () => { await page.goto('https://localhost/'); await nav(page, '촬영') })
+  await at(page, '/check'); await page.getByRole('button', { name: '앞니 촬영하기' }).click()
+  const activity = await until(() => { const t = top(); return /camera/i.test(t) && t })
+  check('촬영 버튼이 기기 카메라 앱을 엶 (카메라 권한 없이)', activity, activity ? activity.trim().split(' ').at(-2) : top())
+  await sleep(4000)
+  for (let i = 0; i < 4; i += 1) { const skip = node(ui(), /text="(NEXT|Next|Got it|OK|Allow|While using the app|Only this time)"|permission_allow/); if (!skip) break; sh(`input tap ${skip.x} ${skip.y}`); await sleep(1500) }
+  await tapUi(/shutter_button"|content-desc="(Shutter|Take photo|Shutter button)"/); await sleep(4000); shot('04-camera')
+  await tapUi(/done_button"|content-desc="(Done|OK)"/)
+  await page.getByText('앞니 사진 확인').waitFor(); await sleep(500); shot('05-photo-preview')
+  await page.getByRole('button', { name: '저장하기' }).click()
+  const photo = await until(async () => (await readDb(page)).smilePhotos[0])
+  check('촬영 → 미리보기 → 저장', photo?.dataUrl.startsWith('data:image/jpeg'), `${Math.round(photo.dataUrl.length / 1024)}KB`)
+})
+await step('양치 타이머', async () => {
+  await nav(page, '홈'); await page.getByRole('link', { name: '양치 시작하기' }).click(); await at(page, '/brush'); await page.getByRole('button', { name: '양치 시작하기' }).click(); await sleep(2000)
+  check('양치 중 화면 켜짐 유지 설정', /KEEP_SCREEN_ON/.test(sh(`dumpsys window windows | grep -A25 "${PKG}/" || true`)))
+  await sleep(40_000)
+  check('화면 자동 꺼짐 30초를 넘겨도 켜져 있음', /mWakefulness=Awake/.test(sh('dumpsys power')))
+  shot('06-brush')
+  sh('input keyevent 4'); await page.getByText('양치를 그만둘까요?').waitFor(); check('양치 중 뒤로 가기: 확인 시트', true)
+  await page.getByRole('button', { name: '그만두기' }).last().click(); await at(page, '/')
+  await page.getByRole('button', { name: '이미 양치했어요' }).click(); await page.getByText('오늘의 양치를 마쳤어요').waitFor()
+})
+await step('오늘 양치 후 알림 생략', async () => {
+  const today = await until(() => { const next = sh(`dumpsys alarm | grep -A3 "Alarm{.*${PKG}" | grep -oE "origWhen=[0-9-]+ [0-9:]+" || true`); return next && !next.includes(sh('date +%Y-%m-%d').trim()) ? 'none' : '' }, 8000)
+  check('오늘 양치를 기록하면 오늘 알림이 취소됨', today === 'none')
+})
+await step('알림 울림', async () => {
+  const db = await readDb(page)
+  await nav(page, '기록'); await at(page, '/record')
+  await page.getByRole('button', { name: '양치 기록 자세히 보기' }).last().click(); await page.getByRole('button', { name: '이 기록 삭제' }).click(); await page.getByRole('button', { name: '삭제하기' }).click()
+  await until(async () => (await readDb(page)).brushSessions.length === db.brushSessions.length - 1)
+  await nav(page, '우리집'); await page.getByRole('link', { name: '설정', exact: true }).click()
+  const [h, m] = sh(`date +%H:%M -d @${Math.floor(Date.now() / 1000) + 120}`).trim().split(':')
+  await page.getByLabel('기본 양치 시간').fill(`${h}:${m}`); await sleep(3000)
+  sh('input keyevent 3')
+  const began = Date.now()
+  const shown = await until(() => sh('dumpsys notification --noredact').includes('양치할 시간이에요'), 15 * 60_000, 5000)
+  check('앱을 내려놓은 상태에서 알림이 실제로 울림', shown, shown ? `설정 시각 기준 약 ${Math.max(0, Math.round((Date.now() - began) / 1000 - 120))}초 늦음` : '15분 안에 울리지 않음')
+  if (shown) {
+    sh('cmd statusbar expand-notifications'); await sleep(2000); shot('07-notification')
+    await tapUi(/text="양치할 시간이에요"/); const opened = await until(() => page.url().includes('/brush'))
+    check('알림을 누르면 양치 화면이 열림', opened, page.url())
+  }
+})
+let before
+await step('종료 후 유지', async () => {
+  page = await restart(); before = await readDb(page)
+  check('강제 종료 후 다시 열어도 기록 유지', before.pets[0].name === '보리' && before.smilePhotos.length === 1)
+})
+await step('업데이트', async () => {
+  await nav(page, '홈'); await page.getByRole('button', { name: '이미 양치했어요' }).click(); await sleep(1000)
+  before = await readDb(page)
+  sh(`am force-stop ${PKG}`); adb('install', '-r', upgradeApk)
+  const code = sh(`dumpsys package ${PKG} | grep -m1 versionCode`).trim()
+  page = await open()
+  check('버전 1 → 2 덮어 설치 후 모든 데이터 동일', JSON.stringify(await readDb(page)) === JSON.stringify(before) && code.includes('versionCode=2'), code)
+  check('업데이트 후 화면에도 표시', await page.getByText('오늘의 양치를 마쳤어요').isVisible())
+})
+await step('오프라인', async () => {
+  sh('cmd connectivity airplane-mode enable'); await sleep(2000)
+  page = await restart(); await nav(page, '건강'); await page.getByText('매일 2분, 양치가 되는 시간').waitFor(); await nav(page, '기록'); await at(page, '/record')
+  check('비행기 모드에서 실행·이동·조회', true)
+  sh('cmd connectivity airplane-mode disable')
+})
+await step('홈에서 뒤로 가기', async () => {
+  page = await restart(); await sleep(1000); sh('input keyevent 4')
+  check('홈에서 뒤로 가기: 앱이 내려감', await until(() => !top().includes(PKG)))
+})
+const crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => l.includes(`Process: ${PKG}`))
+check('디버그 앱 비정상 종료 없음', crashes().length === 0)
+
+// 출시 빌드는 코드 축소(R8)를 거치고 웹 디버깅이 막혀 있어, 사람처럼 화면만 보고 조작한다.
+await step('출시 빌드', async () => {
+  adb('uninstall', PKG); adb('install', releaseApk); adb('logcat', '-c'); launch()
+  await tapUi(/text="건너뛰기"/, 40_000); await until(() => /양치 시작하기/.test(ui())); await sleep(1000); shot('08-release-home')
+  await until(() => { const spot = node(ui(), /text="이미 양치했어요"/); if (!spot || spot.y > 2000) sh('input swipe 500 1500 500 900 300'); return spot && spot.y <= 2000 })
+  await tapUi(/text="이미 양치했어요"/); check('출시 빌드(R8)에서 기록', await until(() => /오늘의 양치를 마쳤어요/.test(ui())))
+  sh(`am force-stop ${PKG}`); launch(); await sleep(4000)
+  sh('input swipe 500 1500 500 900 300'); check('출시 빌드: 재실행 후 기록 유지', await until(() => /오늘의 양치를 마쳤어요/.test(ui())))
+  await tapUi(/text="우리집"/); await tapUi(/(text|content-desc)="설정"/); await tapUi(/(text|content-desc)="양치 알림"[^>]*checkable="true"|class="android.widget.(ToggleButton|Switch)"[^>]*(양치 알림)/)
+  await tapUi(/permission_allow_button"/); await sleep(3000)
+  const n = (sh('dumpsys alarm').match(new RegExp(`Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length
+  check('출시 빌드에서도 알림 플러그인 동작', n > 0, `예약 ${n}개`); shot('09-release-settings')
+  check('출시 앱 비정상 종료 없음', crashes().length === 0)
+})
+
+writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2))
+writeFileSync(`${OUT}/logcat.txt`, adb('logcat', '-d'))
+const failed = results.filter((r) => !r.ok)
+console.log(`\n기기 시험 ${results.length - failed.length}/${results.length} 통과`)
+await device.close()
+process.exit(failed.length ? 1 : 0)

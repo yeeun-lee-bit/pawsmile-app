@@ -25,3 +25,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# android signing
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# test output
+/test-results/
+/device-results/
+/deps.txt
+/android-dependencies.txt
