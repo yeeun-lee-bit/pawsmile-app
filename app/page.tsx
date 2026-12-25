@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ChevronRight, PawPrint } from 'lucide-react'
+import { ChevronRight, PawPrint, Camera } from 'lucide-react'
 import { BrushingCard } from '@/components/pawsmile/BrushingCard'
 import { Wordmark } from '@/components/pawsmile/Brand'
 import { DogAvatar, PetAvatar } from '@/components/pawsmile/DogAvatar'
@@ -32,8 +32,8 @@ export default function HomePage() {
           <Wordmark className="text-[23px]" />
         </Link>
         <Link
-          href="/ourhome"
-          aria-label={activePet ? `${petName} 프로필 보기` : '우리집으로 이동'}
+          href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : "/ourhome"}
+          aria-label={activePet ? `${petName} 프로필 수정` : '우리집으로 이동'}
           className="pressable inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1.5 pl-1.5 pr-2.5 shadow-[0_2px_10px_rgba(36,55,44,0.04)]"
         >
           {activePet ? (
@@ -68,7 +68,7 @@ export default function HomePage() {
         </section>
 
         <section aria-label={petName ? `${petName}의 사진` : '우리 아이의 오늘'} className="mt-4">
-          <div className="relative overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">
+          <Link href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : "/pets/new"} aria-label="반려견 사진 및 이름 수정" className="pressable block relative overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">
             <div className="aspect-[3/2] w-full">
               {customPhoto ? (
                 <img
@@ -93,7 +93,8 @@ export default function HomePage() {
                 />
               )}
             </div>
-          </div>
+            <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-card px-3 py-2 text-xs font-semibold text-primary"><Camera className="h-4 w-4" /> 사진 수정</span>
+          </Link>
 
           {activePet && ageLabel(activePet.birthDate) ? (
             <p className="mt-2.5 text-center text-[13px] text-muted-foreground">
