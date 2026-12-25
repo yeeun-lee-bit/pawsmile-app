@@ -30,29 +30,31 @@
 
 - 테스트용 APK는 빌드마다 서명이 달라, 새 버전을 설치하려면 이전 것을 지워야 할 수 있습니다. 지우면 기록도 사라지니 먼저 백업하세요.
 
-## 3. 서명 키와 Secrets (직접 해야 함)
+## 3. 서명 키와 서명된 AAB (직접 해야 함)
 
-키는 **내 컴퓨터에서 한 번만** 만듭니다. 키나 비밀번호를 채팅, 메일, 저장소에 올리지 마세요.
+키나 비밀번호를 채팅, 메일, 저장소에 올리지 마세요.
 
-1. [Adoptium](https://adoptium.net)에서 Java(JDK 21)를 설치합니다.
-2. 소스 ZIP을 풀고 그 폴더에서 실행합니다.
-   - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\create-upload-key.ps1`
-   - macOS 터미널: `bash scripts/create-upload-key.sh`
-3. 비밀번호를 정해 두 번 입력하면 내 사용자 폴더의 `pawsmile-signing`에 파일 2개가 생깁니다.
-4. GitHub의 `pawsmile-app` 저장소 > **Settings > Secrets and variables > Actions > New repository secret**에 4개를 넣습니다.
+**Windows**
+
+1. 소스 ZIP을 풀고 `scripts` 폴더의 **`setup-signing.cmd`를 더블클릭**합니다. '알 수 없는 게시자' 경고가 나오면 추가 정보 > 실행을 누릅니다.
+2. 화면의 8자리 코드를 브라우저에 입력해 GitHub에 로그인합니다. 설치 허용 창이 뜨면 '예'를 누릅니다.
+3. 기다리면 사용자 폴더의 `pawsmile-signing` 안에 서명된 `.aab`가 생깁니다. 이 파일을 Play Console에 올립니다.
+4. 같은 폴더의 `pawsmile-upload.jks`와 `pawsmile-password.txt`를 서로 다른 두 곳에 백업합니다.
+
+스크립트가 하는 일: Java와 GitHub CLI 설치(없을 때만), 키와 임의 비밀번호 생성, Secrets 4개 등록, 빌드 다시 실행, 결과 내려받기. 이미 만든 키나 등록된 키가 있으면 새로 만들지 않습니다.
+
+**macOS, 또는 직접 등록할 때**
+
+1. [Adoptium](https://adoptium.net)에서 JDK 21을 설치하고 `bash scripts/create-upload-key.sh`를 실행합니다. (Windows는 `scripts\create-upload-key.ps1`)
+2. `pawsmile-app` 저장소 > **Settings > Secrets and variables > Actions**에 4개를 넣습니다.
 
 | 이름 | 값 |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `ANDROID_KEYSTORE_BASE64.txt`를 메모장으로 열어 전체 복사 |
-| `ANDROID_KEYSTORE_PASSWORD` | 정한 비밀번호 |
+| `ANDROID_KEYSTORE_BASE64` | `ANDROID_KEYSTORE_BASE64.txt`의 내용 전체 |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | 정한 비밀번호 |
 | `ANDROID_KEY_ALIAS` | `pawsmile` |
-| `ANDROID_KEY_PASSWORD` | 정한 비밀번호 |
 
-5. `pawsmile-upload.jks`와 비밀번호를 서로 다른 두 곳에 백업하고, txt 파일은 지웁니다.
-6. 저장소 > **Actions > Android 빌드 (APK · AAB)** > 가장 위의 실행 > **Re-run all jobs**를 누릅니다.
-7. 끝나면 Artifacts에 `pawsmile-release-signed`가 생깁니다. 안의 `.aab`가 Google Play에 올릴 파일입니다.
-
-macOS용 스크립트는 Linux에서 시험용 키로 확인했습니다. Windows용은 같은 명령을 쓰지만 실제 Windows에서 실행해 보지 못했습니다.
+3. **Actions > Android 빌드 (APK · AAB)**의 가장 위 실행에서 **Re-run all jobs**를 누르고, 끝나면 `pawsmile-release-signed`를 받습니다.
 
 ## 4. 실제 휴대폰에서 확인할 것
 
