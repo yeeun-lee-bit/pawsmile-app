@@ -5,9 +5,13 @@ import {
   Bell,
   ChevronRight,
   Clock,
+  Code2,
   Download,
   FileJson,
+  FileText,
   Info,
+  Mail,
+  Music,
   ShieldCheck,
   Trash2,
   Upload,
@@ -269,6 +273,7 @@ export function SettingsClient() {
         </Row>
         <Row
           className="border-t border-line/80"
+          icon={<Music className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="잔잔한 음악"
           description={musicRowDescription}
         >
@@ -355,6 +360,7 @@ export function SettingsClient() {
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
         </Row>
         <Row
+          icon={<FileText className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="이용약관"
           onClick={() => setLegal('terms')}
           className="border-t border-line/80 hover:bg-muted/60"
@@ -362,6 +368,7 @@ export function SettingsClient() {
           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />
         </Row>
         <Row
+          icon={<Code2 className="h-[19px] w-[19px]" aria-hidden="true" />}
           title="오픈소스 라이선스"
           onClick={() => setLegal('licenses')}
           className="border-t border-line/80 hover:bg-muted/60"
@@ -370,6 +377,7 @@ export function SettingsClient() {
         </Row>
         {CONTACT_EMAIL ? (
           <Row
+            icon={<Mail className="h-[19px] w-[19px]" aria-hidden="true" />}
             title="개발자 문의"
             description={CONTACT_EMAIL}
             onClick={() => {
