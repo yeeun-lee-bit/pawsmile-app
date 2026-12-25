@@ -46,7 +46,6 @@ function ui() {
   notResponding += 1
   console.log('응답 지연 창:', xml.match(/text="([^"]*isn't responding)"/)?.[1])
   try {
-    adb('root'); adb('wait-for-device')
     const trace = sh('cat $(ls -t /data/anr/* | head -1)')
     console.log(trace.match(/^(Subject|Cmd line).*$/gm)?.slice(0, 2).join('\n'))
     console.log(trace.match(/^"main"[\s\S]*?\n\n/m)?.[0].slice(0, 3500))
@@ -69,6 +68,10 @@ async function tapUi(pattern, ms = 60_000) {
 }
 const launch = () => sh(`am start -W -n ${PKG}/${PKG}.MainActivity`)
 
+// 2코어 에뮬레이터에서 시스템 앱의 첫 동기화가 CPU를 모두 쓰면 앱과 무관한 응답 지연이 생긴다. 시험에 쓰지 않는 앱은 끈다.
+// 원인 기록(/data/anr)을 읽을 수 있도록 관리자 권한 전환도 앱에 연결하기 전에 한 번만 한다.
+try { adb('root'); await sleep(3000); adb('wait-for-device') } catch {}
+for (const app of ['gms', 'googlequicksearchbox', 'apps.messaging', 'apps.wellbeing', 'youtube', 'apps.photos', 'apps.maps']) { try { sh(`pm disable-user --user 0 com.google.android.${app} >/dev/null 2>&1 || true`) } catch {} }
 // 부팅 직후에는 시스템 서비스가 다시 시작되기도 하므로, 같은 system_server가 40초 동안 살아 있을 때까지 기다린다.
 let pid = '', since = Date.now()
 await until(() => {
