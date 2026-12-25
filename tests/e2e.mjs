@@ -246,6 +246,19 @@ await section('반려견 프로필', async () => {
   check('아이 삭제', (await dbUntil(page, (s) => s.pets.length === 1)).pets[0].name === '보리보리')
   await context.close()
 })
+await section('휠에서 누른 항목', async () => {
+  const { page, context } = await open({ seed: EMPTY })
+  await page.getByRole('link', { name: /우리 아이를 등록/ }).tap(); await at(page, '/pets/new')
+  const got = []
+  for (const breed of ['푸들', '비글', '토이 푸들']) {
+    await page.getByRole('button', { name: /견종/ }).first().tap(); await sheet(page).waitFor()
+    await sheet(page).getByRole('option', { name: breed, exact: true }).evaluate((el) => el.click()) // 굴러가는 도중에 바로 선택
+    await sheet(page).getByRole('button', { name: '이 견종으로 선택' }).evaluate((el) => el.click())
+    await sheet(page).waitFor({ state: 'detached' }); got.push((await page.getByRole('button', { name: /견종/ }).first().innerText()).includes(breed))
+  }
+  check('목록이 돌아가는 중에 확정해도 누른 견종이 저장됨', got.every(Boolean), got.join())
+  await context.close()
+})
 await section('아이별 기록 분리·삭제', async () => {
   const { page, context } = await open({ seed: LEGACY })
   await nav(page, '우리집'); await page.getByRole('link', { name: '보리 정보 수정' }).tap()
