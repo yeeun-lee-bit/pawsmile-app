@@ -99,7 +99,9 @@ export default function OnboardingPage() {
     toast.success(tr("{0}의 건강 기록을 시작해요", [pet.name]), {
       description: tr("홈에서 오늘의 미션을 확인해 보세요."),
     })
-    router.push('/home')
+    let destination = '/home'
+    try { const saved = sessionStorage.getItem('pawsmile.return'); sessionStorage.removeItem('pawsmile.return'); if (saved && /^\/(records(?:\/|$)|capture(?:\/|$)|care(?:\/|$)|my(?:\/|$))/.test(saved)) destination = saved } catch {}
+    router.push(destination)
   }
 
   const copy = STEPS[step]
@@ -113,7 +115,7 @@ export default function OnboardingPage() {
           
           {step === 0 ? (
             <Link
-              href="/"
+              href="/home"
               aria-label={tr("브랜드 소개로 돌아가기")}
               className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground transition hover:bg-muted"
             >

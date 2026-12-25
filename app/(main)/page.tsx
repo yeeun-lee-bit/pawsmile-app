@@ -94,7 +94,7 @@ export default function SplashPage() {
         <div className="mt-8 space-y-2.5 lg:mt-0">
           
           <Link
-            href="/onboarding"
+            href="/home"
             className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-cream text-[15.5px] font-bold text-forest transition hover:bg-white active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cream/30"
           >
             {tr("PAWSMILE 시작하기")}<ArrowRight className="size-[18px]" />

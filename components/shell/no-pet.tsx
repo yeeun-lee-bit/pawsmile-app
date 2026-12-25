@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { toast } from 'sonner'
 import { PawPrint } from 'lucide-react'
 import { useApp } from '@/lib/store'
@@ -14,6 +15,7 @@ export function NoPetState({
   description?: string
 }) {
   const { actions } = useApp()
+  const pathname = usePathname()
 
   return (
     <div className="safe-top flex min-h-full flex-col items-center justify-center px-6 py-16 text-center">
@@ -29,9 +31,11 @@ export function NoPetState({
       </p>
       <Link
         href="/onboarding"
+        onClick={() => { try { sessionStorage.setItem("pawsmile.return", pathname) } catch {} }}
         className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-primary px-6 text-[14px] font-semibold text-primary-foreground transition hover:bg-sage-700 active:scale-[0.99]"
       >
         {tr("반려견 등록하기")}</Link>
+      <Link href="/home" className="mt-3 text-sm font-semibold text-primary">{tr("나중에 등록하기")}</Link>
       <button
         type="button"
         onClick={() => {

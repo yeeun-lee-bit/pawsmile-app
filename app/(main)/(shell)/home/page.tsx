@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { toast } from 'sonner'
 import {
   Bell,
   CalendarDays,
@@ -59,79 +58,21 @@ export default function HomePage() {
   const todayK = todayKey()
 
   if (!pet) {
-    return (
-      <div className="flex min-h-full flex-col">
-        
-        <header className="safe-top px-5 pb-2">
-          
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-sage-500">
-            
-            {fullDateLabel(new Date())}
-          </p>
-          <h1 className="mt-1 text-[22px] font-bold tracking-tight">{tr("안녕하세요, {0}님", [state.guardianName])}</h1>
-        </header>
-        <div className="flex flex-1 flex-col items-center justify-center px-5 pb-16 pt-8 text-center">
-          
-          <span className="grid size-20 place-items-center rounded-[1.8rem] bg-forest text-cream">
-            
-            <PawPrint className="size-9" strokeWidth={1.5} aria-hidden="true" />
-          </span>
-          <p className="mt-6 text-[11px] font-semibold tracking-[0.24em] text-sage-500">
-            
-            FOUR PAWS, FOR SMILES
-          </p>
-          <h2 className="mt-2 text-[23px] font-bold leading-snug tracking-tight text-balance">
-            {tr("아직 등록된 반려견이 없어요")}</h2>
-          <p className="mt-2 max-w-[18rem] text-[13.5px] leading-relaxed text-muted-foreground">
-            {tr("아이를 등록하면 나이와 고민에 맞춘 양치 루틴, 사진 기록, 4주 적응 훈련이 함께 시작돼요.")}</p>
-          <ol className="mt-6 w-full max-w-[19rem] space-y-2 text-left">
-            
-            {[
-              ['01', tr("반려견 등록"), tr("이름과 나이, 구강 고민을 입력해요")],
-              ['02', tr("오늘의 루틴"), tr("2분 양치 미션과 알림 시간을 정해요")],
-              ['03', tr("첫 기록"), tr("구강 사진과 관찰 기록을 남겨요")],
-            ].map(([no, title, desc]) => (
-              <li
-                key={no}
-                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card px-3.5 py-2.5"
-              >
-                
-                <span className="font-serif text-[18px] leading-none text-sage-500 tabular-nums">
-                  
-                  {no}
-                </span>
-                <span className="min-w-0 flex-1">
-                  
-                  <span className="block text-[12.5px] font-bold leading-snug text-foreground">
-                    
-                    {title}
-                  </span>
-                  <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                    
-                    {desc}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <Link
-            href="/onboarding"
-            className="mt-5 inline-flex h-13 w-full max-w-xs items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition hover:bg-sage-700 active:scale-[0.99]"
-          >
-            {tr("반려견 등록하기")}<ChevronRight className="size-4" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => {
-              actions.loadDemo()
-              toast.success(tr("데모 데이터를 불러왔어요"))
-            }}
-            className="mt-3 text-[13px] font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {tr("데모 데이터로 먼저 둘러보기")}</button>
-        </div>
+    return <div className="safe-top space-y-5 px-5 pb-8">
+      <header><p className="text-sm font-semibold text-primary">PAWSMILE</p><h1 className="mt-2 text-2xl font-bold">{tr("반려견 건강관리")}</h1><p className="mt-2 text-sm text-muted-foreground">{tr("등록 없이 먼저 둘러보세요.")}</p></header>
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          {icon:Timer,title:tr("2분 양치"),href:"/records/brush",tone:"bg-[#e2eddf] text-[#25452c]"},
+          {icon:Camera,title:tr("구강 사진"),href:"/capture",tone:"bg-[#f4e4d5] text-[#704321]"},
+          {icon:ClipboardList,title:tr("잇몸 상태 관찰"),href:"/records/observations",tone:"bg-[#e3eaf5] text-[#344c75]"},
+          {icon:CalendarDays,title:tr("진료 이력"),href:"/records/treatments",tone:"bg-[#eee4f2] text-[#684775]"},
+          {icon:Sparkles,title:tr("AI 건강 상담"),href:"/assistant",tone:"bg-[#e2eddf] text-[#25452c]"},
+          {icon:PawPrint,title:tr("건강관리 가이드"),href:"/care",tone:"bg-[#f4e4d5] text-[#704321]"},
+        ].map(item=><Link key={item.href} href={item.href} className={cn("flex min-h-28 flex-col justify-between rounded-2xl p-4",item.tone)}><item.icon className="size-7"/><strong className="text-base">{item.title}</strong></Link>)}
       </div>
-    )
+      <Link href="/assistant" className="flex min-h-14 items-center justify-between rounded-2xl bg-forest p-4 font-bold text-cream">{tr("분야별 동물병원 찾기")}<ChevronRight/></Link>
+      <Link href="/onboarding" className="flex min-h-12 items-center justify-center rounded-xl border font-semibold">{tr("반려견 등록하기")}</Link>
+    </div>
   }
 
   const todayLog = brushedOn(state, pet.id, todayK)
