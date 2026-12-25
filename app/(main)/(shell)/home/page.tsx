@@ -59,19 +59,22 @@ export default function HomePage() {
 
   if (!pet) {
     return <div className="safe-top space-y-5 px-5 pb-8">
-      <header><p className="text-sm font-semibold text-primary">PAWSMILE</p><h1 className="mt-2 text-2xl font-bold">{tr("반려견 건강관리")}</h1><p className="mt-2 text-sm text-muted-foreground">{tr("등록 없이 먼저 둘러보세요.")}</p></header>
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          {icon:Timer,title:tr("2분 양치"),href:"/records/brush",tone:"bg-[#e2eddf] text-[#25452c]"},
-          {icon:Camera,title:tr("구강 사진"),href:"/capture",tone:"bg-[#f4e4d5] text-[#704321]"},
-          {icon:ClipboardList,title:tr("잇몸 상태 관찰"),href:"/records/observations",tone:"bg-[#e3eaf5] text-[#344c75]"},
-          {icon:CalendarDays,title:tr("진료 이력"),href:"/records/treatments",tone:"bg-[#eee4f2] text-[#684775]"},
-          {icon:Sparkles,title:tr("AI 건강 상담"),href:"/assistant",tone:"bg-[#e2eddf] text-[#25452c]"},
-          {icon:PawPrint,title:tr("건강관리 가이드"),href:"/care",tone:"bg-[#f4e4d5] text-[#704321]"},
-        ].map(item=><Link key={item.href} href={item.href} className={cn("flex min-h-28 flex-col justify-between rounded-2xl p-4",item.tone)}><item.icon className="size-7"/><strong className="text-base">{item.title}</strong></Link>)}
-      </div>
-      <Link href="/assistant" className="flex min-h-14 items-center justify-between rounded-2xl bg-forest p-4 font-bold text-cream">{tr("분야별 동물병원 찾기")}<ChevronRight/></Link>
-      <Link href="/onboarding" className="flex min-h-12 items-center justify-center rounded-xl border font-semibold">{tr("반려견 등록하기")}</Link>
+      <header className="flex items-center justify-between"><span className="flex items-center gap-2 text-lg font-bold tracking-tight text-forest"><PawPrint className="size-5"/>PAWSMILE</span><Link href="/my/notifications" aria-label="알림"><Bell className="size-5"/></Link></header>
+      <Link href="/onboarding" className="relative flex min-h-36 items-center overflow-hidden rounded-2xl bg-forest p-5 text-cream">
+        <div className="relative z-10 w-[65%]"><p className="text-xs font-medium text-cream/80">{tr("매일 함께하는 건강관리")}</p><h1 className="mt-2 text-xl font-bold leading-snug">{tr("우리 아이의 건강한 하루")}</h1><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold">{tr("반려견 등록하기")}<ChevronRight className="size-4"/></span></div>
+        <img src="/images/pet-miru.png" alt="" className="absolute right-0 top-0 h-full w-[38%] object-cover"/>
+      </Link>
+      <section><h2 className="mb-3 text-lg font-bold">{tr("건강관리")}</h2><div className="grid grid-cols-3 gap-y-5 gap-x-2">
+      {[
+      {icon:Timer,title:tr("양치"),href:"/records/brush"},
+      {icon:Camera,title:tr("구강 사진"),href:"/capture"},
+      {icon:ClipboardList,title:tr("건강 기록"),href:"/records/observations"},
+      {icon:CalendarDays,title:tr("진료 이력"),href:"/records/treatments"},
+      {icon:Sparkles,title:tr("AI 상담"),href:"/assistant"},
+      {icon:PawPrint,title:tr("케어 가이드"),href:"/care"},
+      ].map(item=><Link key={item.href} href={item.href} className="flex flex-col items-center gap-2 text-center"><span className="grid size-14 place-items-center rounded-2xl bg-secondary text-forest"><item.icon className="size-6" strokeWidth={1.7}/></span><span className="text-sm font-semibold">{item.title}</span></Link>)}
+      </div></section>
+      <section className="space-y-3"><h2 className="text-lg font-bold">{tr("우리 아이에게 필요한 정보")}</h2><Link href="/assistant" className="flex items-center gap-3 rounded-2xl border bg-card p-4"><span className="grid size-12 place-items-center rounded-xl bg-secondary text-forest"><Sparkles/></span><span className="flex-1"><strong className="block text-base">{tr("AI 건강 상담")}</strong><span className="text-xs text-muted-foreground">{tr("건강 고민을 질문으로 정리해 보세요")}</span></span><ChevronRight className="size-4"/></Link><Link href="/assistant#hospitals" className="flex items-center gap-3 rounded-2xl border bg-card p-4"><span className="grid size-12 place-items-center rounded-xl bg-secondary text-forest"><CalendarDays/></span><span className="flex-1"><strong className="block text-base">{tr("동물병원 찾기")}</strong><span className="text-xs text-muted-foreground">{tr("치과 · 노령견 · 안과 · 응급")}</span></span><ChevronRight className="size-4"/></Link></section>
     </div>
   }
 

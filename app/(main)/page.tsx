@@ -2,7 +2,6 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { DemoLink } from '@/components/demo-link'
 import { LanguageSwitch } from '@/components/preferences'
 import { ArrowRight, PawPrint, ShieldCheck, Sparkles } from 'lucide-react'
 import { tr } from '@/lib/i18n'
@@ -99,13 +98,8 @@ export default function SplashPage() {
           >
             {tr("PAWSMILE 시작하기")}<ArrowRight className="size-[18px]" />
           </Link>
-          <DemoLink
-            className="inline-flex h-13 min-h-[52px] w-full items-center justify-center rounded-full border border-cream/25 text-[14.5px] font-semibold text-cream transition hover:border-cream/50 hover:bg-cream/5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cream/20"
-          >
-            {tr("데모 계정으로 둘러보기")}</DemoLink>
-          <p className="text-center text-[12px] text-cream-dim">
-            <Link href="/about" className="underline underline-offset-4">{tr("서비스 소개 · 베타 테스트")}</Link>
-          </p>
+          
+          
           <p className="flex items-center justify-center gap-1.5 pt-1.5 text-[11.5px] text-cream-dim">
             
             <ShieldCheck className="size-3.5" aria-hidden="true" />{tr("기록·예방관리 지원 앱 · 진단을 대신하지 않아요")}</p>
