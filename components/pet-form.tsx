@@ -43,6 +43,7 @@ export function PetForm({
   const [name, setName] = useState(initial?.name ?? '')
   const [breed, setBreed] = useState(initial?.breed ?? '')
   const [letter,setLetter]=useState('')
+  const [pickerOpen,setPickerOpen]=useState(false)
   const [size,setSize]=useState<Pet['size']>(initial?.size)
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '')
   const [sex, setSex] = useState<Sex>(initial?.sex ?? 'female')
@@ -126,49 +127,11 @@ export function PetForm({
       <div>
         
         <p className="text-[12.5px] font-semibold text-foreground">{tr("프로필 사진")}</p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-3 pb-1">
-          
-          {AVATAR_PRESETS.map((src, i) => (
-            <button
-              key={src}
-              type="button"
-              onClick={() => setAvatar(src)}
-              aria-pressed={avatar === src}
-              aria-label={tr("기본 프로필 사진 {0} 선택", [i + 1])}
-              className={cn(
-                'size-14 shrink-0 overflow-hidden rounded-full ring-2 ring-offset-2 ring-offset-card outline-none transition focus-visible:ring-ring',
-                avatar === src ? 'ring-primary' : 'ring-transparent hover:ring-sage-200',
-              )}
-            >
-              
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="size-full object-cover" />
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            aria-label={tr("내 사진 올리기")}
-            className={cn(
-              'grid size-14 shrink-0 place-items-center rounded-full border border-dashed bg-card text-muted-foreground transition hover:border-primary hover:text-primary',
-              avatar.startsWith('data:') ? 'border-primary text-primary' : 'border-input',
-            )}
-          >
-            
-            {avatar.startsWith('data:') ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatar} alt={tr("업로드한 사진")} className="size-full rounded-full object-cover" />
-            ) : (
-              <ImagePlus className="size-5" />
-            )}
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) => handleFile(event.target.files?.[0])}
-          />
+        <div className="mt-3 flex flex-col items-center gap-3">
+          <img src={avatar} alt={tr("프로필 사진")} className="size-24 rounded-full object-cover"/>
+          <div className="flex flex-wrap justify-center gap-3">{AVATAR_PRESETS.map((src,i)=><button key={src} type="button" aria-label={tr("색상 {0}",[i+1])} aria-pressed={avatar===src} onClick={()=>setAvatar(src)} className={cn("size-10 rounded-full border-2",avatar===src?"border-forest ring-2 ring-forest/20":"border-white")} style={{background:['#dce9df','#f5e7d6','#e5e5f4','#f4e2e5','#e1edf3','#eee8da'][i]}}/>)}</div>
+          <button type="button" onClick={()=>fileRef.current?.click()} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"><ImagePlus className="size-4"/>{tr("내 사진 올리기")}</button>
+          <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={event=>handleFile(event.target.files?.[0])}/>
         </div>
         {fileError && (
           <p role="alert" className="mt-1 text-[11.5px] font-medium text-clay">
@@ -208,8 +171,11 @@ export function PetForm({
             <option key={en} value={getLocale() === 'en' ? en : ko} />
           ))}
         </datalist>
-        <div className="mt-3 flex flex-wrap gap-1">{['',...initials].map(ch=><button type="button" key={ch} aria-pressed={letter===ch} onClick={()=>setLetter(ch)} className={cn("min-h-10 min-w-10 rounded-lg border px-2 text-sm",letter===ch?"bg-forest text-white":"bg-card")}>{ch||tr("전체")}</button>)}</div>
-        <div className="mt-2 max-h-48 overflow-y-auto rounded-xl border p-2"><div className="grid grid-cols-2 gap-1">{[...new Set([...BREED_NAMES.filter(([ko])=>!letter||initialOf(ko)===letter).map(([ko,en])=>getLocale()==='en'?en:ko),...(!letter?[tr("믹스견")]:[])])].sort((a,b)=>a.localeCompare(b,getLocale()==='en'?'en':'ko')).map(b=><button key={b} type="button" aria-pressed={breed===b} onClick={()=>setBreed(b)} className={cn("min-h-11 break-words rounded-lg px-2 text-left text-sm",breed===b?"bg-secondary font-bold":"hover:bg-muted")}>{b}</button>)}</div></div>
+        <button type="button" onClick={()=>setPickerOpen(!pickerOpen)} aria-expanded={pickerOpen} className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border text-sm font-semibold">{pickerOpen?tr("선택 닫기"):tr("견종 목록에서 선택")}</button>
+        {pickerOpen&&<div className="mt-2 rounded-2xl border bg-card p-3">
+        <div className="flex gap-1 overflow-x-auto pb-2">{['',...initials].map(ch=><button type="button" key={ch} aria-pressed={letter===ch} onClick={()=>setLetter(ch)} className={cn("min-h-10 min-w-10 shrink-0 rounded-lg border px-2 text-sm",letter===ch?"bg-forest text-white":"bg-card")}>{ch||tr("전체")}</button>)}</div>
+        <div className="relative"><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[88px] h-11 rounded-xl bg-secondary"/><div key={letter} className="relative h-[220px] snap-y snap-mandatory overflow-y-auto py-[88px] text-center" onScroll={e=>{const el=e.currentTarget;const items=el.querySelectorAll<HTMLButtonElement>('button');const item=items[Math.round(el.scrollTop/44)];if(item?.dataset.breed)setBreed(item.dataset.breed)}}>{[...new Set(BREED_NAMES.filter(([ko])=>!letter||initialOf(ko)===letter).map(([ko,en])=>getLocale()==='en'?en:ko))].sort((a,b)=>a.localeCompare(b,getLocale()==='en'?'en':'ko')).map(b=><button key={b} data-breed={b} type="button" onClick={e=>{setBreed(b);e.currentTarget.scrollIntoView({block:'center',behavior:'smooth'})}} className={cn("block h-11 w-full snap-center truncate px-2 text-base",breed===b?"font-bold text-forest":"text-muted-foreground")}>{b}</button>)}</div></div>
+        <button type="button" onClick={()=>setPickerOpen(false)} className="mt-2 min-h-11 w-full rounded-xl bg-forest text-white">{tr("선택 완료")}</button></div>}
       </Field>
       <Field label={tr("반려견 크기")} hint={tr("선택")}>
         <div className="grid grid-cols-3 gap-2">{(['small','medium','large'] as const).map((s,i)=><button type="button" key={s} aria-pressed={size===s} onClick={()=>setSize(s)} className={cn("min-h-12 rounded-xl border text-sm font-semibold",size===s?"bg-forest text-white":"bg-card")}>{tr(["소형견","중형견","대형견"][i])}</button>)}</div>
