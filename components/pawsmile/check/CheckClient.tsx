@@ -150,7 +150,7 @@ export function CheckClient() {
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <header className="flex items-end justify-between gap-3 py-2">
         <div>
-          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">Smile Check</p>
+          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">Smile Check</p>
           <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
             오늘의 미소
           </h1>
@@ -172,7 +172,7 @@ export function CheckClient() {
           ) : (
             <img
               src="/images/smile-dog.webp"
-              alt="밝은 자연광 아래에서 카메라를 바라보며 편안하게 웃는 크림색 강아지"
+              alt="환하게 웃는 강아지 그림"
               className="h-full w-full object-cover"
               fetchPriority="high"
             />
@@ -434,7 +434,7 @@ export function CheckClient() {
                   loading="lazy"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-primary/75">
+                  <span className="block text-[11px] font-semibold text-primary/90">
                     {category.label} · {article.readMinutes}분
                   </span>
                   <span className="mt-1 block text-pretty text-[14px] font-semibold leading-snug tracking-[-0.01em] text-foreground">

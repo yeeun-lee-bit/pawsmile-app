@@ -98,7 +98,7 @@ export function PhotoDraftSheet({
         value={note}
         onChange={(event) => setNote(event.target.value)}
         placeholder="예: 저녁 양치 후 촬영"
-        className="mt-1.5 w-full resize-none rounded-[16px] border border-line bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        className="mt-1.5 w-full resize-none rounded-[16px] border border-line bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
       />
 
       <p className="mt-4 px-0.5 text-[13px] font-semibold text-foreground">

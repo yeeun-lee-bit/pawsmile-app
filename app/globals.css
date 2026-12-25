@@ -66,10 +66,10 @@
   --secondary: #a8bfa5;
   --secondary-foreground: #24372c;
   --muted: #f2f1eb;
-  --muted-foreground: #6b766e;
+  --muted-foreground: #5f6a62;
   --accent: #e9cba5;
   --accent-foreground: #24372c;
-  --destructive: #a8664c;
+  --destructive: #905841;
   --border: #e7e5dc;
   --input: #e2e0d6;
   --ring: #365c48;
@@ -81,7 +81,7 @@
   --line: #e7e5dc;
   --garden: #7d9b83;
   --garden-deep: #5b7b65;
-  --clay: #a8664c;
+  --clay: #905841;
   --clay-soft: #f4e4da;
   --tile-empty: #f3ece1;
   --tile-tooth: #dccab5;

@@ -29,7 +29,7 @@ export function ProgramClient() {
       <PageHeader title="양치 적응 프로그램" backHref="/health" />
 
       <div className="mt-5">
-        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">다섯 단계</p>
+        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">다섯 단계</p>
         <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
           한 단계씩,
           <br />
@@ -127,7 +127,7 @@ export function ProgramClient() {
         })}
       </ol>
 
-      <p className="mt-5 px-1 text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-5 px-1 text-[12px] leading-relaxed text-muted-foreground">
         아이가 불편해하거나 통증을 보이면 단계를 서두르지 말고 이전 단계로 돌아가 주세요.
       </p>
 
@@ -157,7 +157,7 @@ export function ProgramClient() {
             <ul className="mt-4 space-y-2 rounded-[18px] bg-background/80 p-3.5 ring-1 ring-line/70">
               {detail.tips.map((tip) => (
                 <li key={tip} className="flex items-start gap-2 text-[13px] leading-relaxed text-muted-foreground">
-                  <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/70" aria-hidden="true" />
+                  <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/90" aria-hidden="true" />
                   <span>{tip}</span>
                 </li>
               ))}

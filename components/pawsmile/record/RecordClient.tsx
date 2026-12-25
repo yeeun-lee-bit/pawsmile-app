@@ -147,7 +147,7 @@ export function RecordClient() {
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <header className="flex items-end justify-between gap-3 py-2">
         <div>
-          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">매일의 관찰</p>
+          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">매일의 관찰</p>
           <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
             기록
           </h1>
@@ -209,7 +209,7 @@ export function RecordClient() {
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold text-primary/75">{dayLabel}</p>
+                <p className="text-[12px] font-semibold text-primary/90">{dayLabel}</p>
                 <h2 className="mt-1 text-balance text-[19px] font-bold leading-snug tracking-[-0.025em] text-foreground">
                   {formatDateWithWeekday(selectedDate)}
                 </h2>

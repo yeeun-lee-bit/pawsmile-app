@@ -6,11 +6,12 @@
 |---|---|---|
 | 앱 ID | 확정 `com.lystudio.pawsmile` | `android/gradle.properties` |
 | 버전 | 확정 1.0.0 (버전 코드 1) | `android/gradle.properties` |
-| 문의 이메일 | **미정.** 앱에는 표시하지 않음 | `lib/pawsmile/appInfo.ts`의 `CONTACT_EMAIL` |
-| 운영자 이름 | **미정** | `store/privacy-policy.html` |
-| 처리방침 시행일 | 앱에는 원본의 2026년 1월 1일. **게시일로 변경 필요** | `components/pawsmile/LegalSheets.tsx`, `store/privacy-policy.html` |
+| 운영자 | 확정 LY STUDIO | `lib/pawsmile/appInfo.ts` |
+| 문의 이메일 | 확정 yy24030839@gmail.com | `lib/pawsmile/appInfo.ts` |
+| 처리방침 시행일 | **미정.** 비어 있는 동안 앱에 표시하지 않음 | `lib/pawsmile/appInfo.ts`의 `POLICY_DATE` |
+| 서명 키 | **없음** | 3절 |
 
-이메일을 `CONTACT_EMAIL`에 넣으면 설정의 '개발자 문의'와 처리방침에 자동으로 나타납니다.
+시행일을 정하면 `POLICY_DATE`에 넣고 `node scripts/privacy.mjs`를 실행합니다. 앱과 `store/privacy-policy.html`에 함께 들어갑니다.
 
 ## 2. GitHub에서 빌드
 
@@ -29,56 +30,42 @@
 
 - 테스트용 APK는 빌드마다 서명이 달라, 새 버전을 설치하려면 이전 것을 지워야 할 수 있습니다. 지우면 기록도 사라지니 먼저 백업하세요.
 
-## 3. 서명 키와 Secrets
+## 3. 서명 키와 Secrets (직접 해야 함)
 
-키는 **내 컴퓨터에서 한 번만** 만들고, 파일과 비밀번호를 안전한 곳에 따로 보관하세요. 저장소에 올리지 마세요.
+키는 **내 컴퓨터에서 한 번만** 만듭니다. 키나 비밀번호를 채팅, 메일, 저장소에 올리지 마세요.
 
-```bash
-keytool -genkeypair -v -keystore pawsmile-upload.jks -alias pawsmile -keyalg RSA -keysize 4096 -validity 10000
-```
-
-파일을 글자로 바꿉니다.
-
-```bash
-# macOS
-base64 -i pawsmile-upload.jks | pbcopy
-```
-```powershell
-# Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("pawsmile-upload.jks")) | Set-Clipboard
-```
-
-저장소 **Settings > Secrets and variables > Actions > New repository secret**에 4개를 등록합니다.
+1. [Adoptium](https://adoptium.net)에서 Java(JDK 21)를 설치합니다.
+2. 소스 ZIP을 풀고 그 폴더에서 실행합니다.
+   - Windows PowerShell: `powershell -ExecutionPolicy Bypass -File scripts\create-upload-key.ps1`
+   - macOS 터미널: `bash scripts/create-upload-key.sh`
+3. 비밀번호를 정해 두 번 입력하면 내 사용자 폴더의 `pawsmile-signing`에 파일 2개가 생깁니다.
+4. GitHub의 `pawsmile-app` 저장소 > **Settings > Secrets and variables > Actions > New repository secret**에 4개를 넣습니다.
 
 | 이름 | 값 |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | 위에서 복사한 글자 전체 |
-| `ANDROID_KEYSTORE_PASSWORD` | 키 저장소 비밀번호 |
+| `ANDROID_KEYSTORE_BASE64` | `ANDROID_KEYSTORE_BASE64.txt`를 메모장으로 열어 전체 복사 |
+| `ANDROID_KEYSTORE_PASSWORD` | 정한 비밀번호 |
 | `ANDROID_KEY_ALIAS` | `pawsmile` |
-| `ANDROID_KEY_PASSWORD` | 키 비밀번호 (따로 정하지 않았다면 저장소 비밀번호와 동일) |
+| `ANDROID_KEY_PASSWORD` | 정한 비밀번호 |
+
+5. `pawsmile-upload.jks`와 비밀번호를 서로 다른 두 곳에 백업하고, txt 파일은 지웁니다.
+6. 저장소 > **Actions > Android 빌드 (APK · AAB)** > 가장 위의 실행 > **Re-run all jobs**를 누릅니다.
+7. 끝나면 Artifacts에 `pawsmile-release-signed`가 생깁니다. 안의 `.aab`가 Google Play에 올릴 파일입니다.
+
+macOS용 스크립트는 Linux에서 시험용 키로 확인했습니다. Windows용은 같은 명령을 쓰지만 실제 Windows에서 실행해 보지 못했습니다.
 
 ## 4. 실제 휴대폰에서 확인할 것
 
-자동 테스트로는 확인할 수 없는 항목입니다. 비공개 테스트 전에 모두 확인하세요.
-
-- [ ] 설치 후 실행, 상태 표시줄·하단 버튼과 화면이 겹치지 않음
-- [ ] 촬영 버튼으로 카메라 앱이 열리고, 찍은 사진이 미리보기에 바른 방향으로 나옴
-- [ ] 다시 찍기, 카메라에서 취소, 앨범 선택
-- [ ] 양치 알림 켜기 → 몇 분 뒤 시간으로 설정 → 앱을 닫은 상태에서 울림 → 눌러서 양치 화면 열림
-- [ ] 알림 권한 거부 후 안내, 휴대폰 재시작 후에도 알림 유지
-- [ ] 2분 양치 중 화면이 꺼지지 않고 완료 진동·소리가 남
-- [ ] 뒤로 가기: 시트 닫기 → 이전 화면 → 홈에서 앱 내려놓기
-- [ ] 백업 내보내기 후 `내 파일 > Documents > PAWSMILE`에 파일이 있고, 다시 가져와짐
-- [ ] 사진 저장, 리포트 공유, 질문 복사
-- [ ] 우리 동네 현 위치 허용·거부, 네이버지도·카카오맵에서 해당 지역이 나옴
-- [ ] 비행기 모드에서 기록·촬영·조회
-- [ ] 입력 중 키보드가 입력칸과 저장 버튼을 가리지 않음
-- [ ] 앱을 강제 종료하고 다시 열어도 기록 유지, 새 버전을 덮어 설치해도 기록 유지
-- [ ] Android 8~10 기기가 있다면 백업이 공유 화면으로 대체되는지 확인
+`PHONE_CHECKLIST.md`를 따라 확인하세요.
 
 ## 5. Google Play
 
-1. 처리방침을 누구나 볼 수 있는 주소에 게시합니다. `store/privacy-policy.html`의 `[ ]` 빈칸을 채워 사용하세요.
+0. [Play Console](https://play.google.com/console/signup)에서 개발자 계정을 만듭니다. 등록비 25달러(1회), 신분 확인, 실제 Android 휴대폰 확인이 필요합니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/6112435))
+1. 처리방침을 누구나 볼 수 있는 주소에 게시합니다.
+   - GitHub > **New repository** > 이름 `pawsmile-privacy`, **Public** > Create
+   - **Add file > Upload files**로 `store/privacy-policy.html`을 **`index.html`로 이름을 바꿔** 올리기
+   - **Settings > Pages > Branch: main > Save**
+   - 몇 분 뒤 `https://yeeun-lee-bit.github.io/pawsmile-privacy/`를 로그아웃한 브라우저에서 열어 확인
 2. Play Console에서 앱을 만들고 `store/listing.md`의 문구와 `store/play-icon-512.png`를 사용합니다.
 3. 데이터 보안·콘텐츠 등급·타겟층 설문을 작성합니다. 답변 초안은 `store/listing.md`에 있습니다.
 4. 내부 테스트로 AAB를 올려 확인한 뒤 비공개 테스트를 시작합니다.

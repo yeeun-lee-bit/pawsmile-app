@@ -87,7 +87,7 @@ export function ConsultClient() {
       <PageHeader title="상담 질문 준비" backHref="/health" />
 
       <div className="mt-5">
-        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">병원에 가기 전에</p>
+        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">병원에 가기 전에</p>
         <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
           겪고 있는 일을
           <br />
@@ -101,7 +101,7 @@ export function ConsultClient() {
       {activePet ? (
         <div className="mt-5 flex items-center gap-3 rounded-[20px] bg-sage-soft px-4 py-3">
           <span className="min-w-0 flex-1">
-            <span className="block text-[12px] font-semibold text-primary/75">질문에 함께 담겨요</span>
+            <span className="block text-[12px] font-semibold text-primary/90">질문에 함께 담겨요</span>
             <span className="mt-0.5 block truncate text-[15px] font-bold text-foreground">
               {petLabel}
               <span className="ml-1.5 text-[13px] font-medium text-muted-foreground">
@@ -193,7 +193,7 @@ export function ConsultClient() {
           onChange={(event) => setMemo(event.target.value.slice(0, 300))}
           rows={3}
           placeholder="예: 지난주부터 사료를 바꿨어요. 밥은 먹는데 물을 평소보다 많이 마셔요."
-          className="mt-3 w-full resize-none rounded-[18px] border border-line bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="mt-3 w-full resize-none rounded-[18px] border border-line bg-card px-4 py-3 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
       </section>
 

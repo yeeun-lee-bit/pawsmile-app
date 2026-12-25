@@ -56,7 +56,7 @@ export function BrushingCard() {
             >
               오늘의 양치를 마쳤어요
             </h2>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-primary-foreground/80">
+            <p className="mt-1.5 text-[14px] leading-relaxed text-primary-foreground/90">
               {last ? `${formatTimeLabel(last.time)}에 완료했어요. 오늘 ${sessions.length}번 기록됐어요.` : '오늘도 작은 습관을 채웠어요.'}
             </p>
           </>
@@ -68,7 +68,7 @@ export function BrushingCard() {
             >
               오늘의 양치는 아직이에요
             </h2>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-primary-foreground/80">
+            <p className="mt-1.5 text-[14px] leading-relaxed text-primary-foreground/90">
               {petLabel}와 2분, 천천히 시작해 볼까요?
             </p>
           </>

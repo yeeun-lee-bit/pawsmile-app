@@ -50,7 +50,7 @@ export function Onboarding() {
           <div className="aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[32px] bg-oat-soft ring-1 ring-line/70">
             <img
               src="/images/welcome-dog.webp"
-              alt="세이지빛 타월이 놓인 밝은 욕실에서 보호자를 바라보는 크림색 강아지"
+              alt="수건과 칫솔이 놓인 욕실에 앉아 바라보는 강아지 그림"
               className="h-full w-full object-cover"
               fetchPriority="high"
             />
@@ -62,7 +62,7 @@ export function Onboarding() {
         </div>
 
         <div className="mt-9">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary/75">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary/90">
             Small habits, healthy smiles
           </p>
           <h1 className="mt-3 text-balance font-serif text-[29px] leading-[1.42] tracking-[-0.04em] text-foreground">

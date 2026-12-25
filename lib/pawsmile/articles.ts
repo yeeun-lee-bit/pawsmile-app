@@ -83,7 +83,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '억지로 닦이는 시간보다, 함께 견뎌내는 작은 의식에 가깝게.',
     readMinutes: 4,
     image: '/images/health-feature.webp',
-    imageAlt: '세이지빛 욕실에서 보호자를 바라보는 크림색 강아지',
+    imageAlt: '시계와 칫솔이 있는 욕실에 앉아 있는 강아지 그림',
     featured: true,
     sections: [
       {
@@ -118,7 +118,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '치아에 붙는 작은 막이 굳어가는 과정을 이해하면, 매일의 관찰이 쉬워져요.',
     readMinutes: 3,
     image: '/images/health-oral.webp',
-    imageAlt: '손가락 칫솔로 강아지의 이를 부드럽게 닦고 있는 모습',
+    imageAlt: '칫솔을 입 가까이 대고 웃고 있는 강아지 그림',
     sections: [
       {
         heading: '치태에서 치석으로',
@@ -152,7 +152,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '냄새는 입안의 작은 변화를 가장 먼저 알려주는 신호일 수 있어요.',
     readMinutes: 3,
     image: '/images/health-oral.webp',
-    imageAlt: '손가락 칫솔로 강아지의 입 주변을 닦아주는 보호자의 손',
+    imageAlt: '칫솔을 입 가까이 대고 웃고 있는 강아지 그림',
     sections: [
       {
         heading: '냄새의 흔한 출발점, 입안',
@@ -186,7 +186,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '잇몸의 색과 표면을 가끔 들여다보는 것만으로도 많은 것을 알 수 있어요.',
     readMinutes: 3,
     image: '/images/health-oral.webp',
-    imageAlt: '양치 전 강아지의 입 주변을 살피는 손길',
+    imageAlt: '칫솔을 입 가까이 대고 웃고 있는 강아지 그림',
     sections: [
       {
         heading: '건강한 잇몸은 분홍빛',
@@ -220,7 +220,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '가끔 보이는 눈곱은 정상일 수 있어요. 하지만 함께 나타나는 신호를 기억해 두면 도움이 됩니다.',
     readMinutes: 3,
     image: '/images/health-eyes.webp',
-    imageAlt: '자연광 아래에서 맑은 눈으로 카메라를 바라보는 강아지',
+    imageAlt: '맑은 눈으로 앞을 바라보는 강아지 얼굴 그림',
     sections: [
       {
         heading: '평소와 비교해 보기',
@@ -254,7 +254,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '바람과 먼지가 많은 날, 돌아오는 길에 10초만 들여보세요.',
     readMinutes: 2,
     image: '/images/health-eyes.webp',
-    imageAlt: '산책 후 눈 주변을 살펴보기 좋은 밝은 얼굴의 강아지',
+    imageAlt: '맑은 눈으로 앞을 바라보는 강아지 얼굴 그림',
     sections: [
       {
         heading: '돌아오자마자 10초',
@@ -281,7 +281,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '가끔 긁는 것은 자연스러워요. 하지만 횟수와 부위, 시간대를 기억해두면 원인을 찾는 데 도움이 됩니다.',
     readMinutes: 3,
     image: '/images/health-skin.webp',
-    imageAlt: '햇살 드는 창가에서 보호자의 손에 빗질받는 강아지',
+    imageAlt: '빗 옆에서 눈을 감고 편안히 앉아 있는 강아지 그림',
     sections: [
       {
         heading: '얼마나 자주, 어디를 긁는지',
@@ -314,7 +314,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '피부를 건강하게 지키는 일은 자주 씻기는 것이 아니라, 잘 말리고 규칙적으로 빗겨주는 것에서 시작해요.',
     readMinutes: 3,
     image: '/images/health-skin.webp',
-    imageAlt: '창가에서 부드러운 빗으로 강아지의 털을 정리하는 손',
+    imageAlt: '빗 옆에서 눈을 감고 편안히 앉아 있는 강아지 그림',
     sections: [
       {
         heading: '목욕은 피부 상태에 맞게',
@@ -347,7 +347,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '노령견의 변화는 갑자기 찾아오기보다, 작은 습관에서부터 시작되는 경우가 많아요.',
     readMinutes: 4,
     image: '/images/health-senior.webp',
-    imageAlt: '크림색 담요 위에 턱을 기대고 편안히 쉬고 있는 노령견',
+    imageAlt: '담요를 덮고 방석에서 쉬는 노령견 그림',
     sections: [
       {
         heading: '작은 변화에 이름 붙여주기',
@@ -381,7 +381,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '오래된 습관을 새로 시작할 때는 더 천천히, 더 작게 나누어요.',
     readMinutes: 3,
     image: '/images/health-senior.webp',
-    imageAlt: '부드러운 표정으로 쉬고 있는 노령견의 얼굴',
+    imageAlt: '담요를 덮고 방석에서 쉬는 노령견 그림',
     sections: [
       {
         heading: '늙은 강아지도 양치를 시작할 수 있어요',
@@ -414,7 +414,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '눈대중으로 담던 밥그릇에 작은 변화를 주면, 체중 관리가 훨씬 수월해져요.',
     readMinutes: 3,
     image: '/images/health-nutrition.webp',
-    imageAlt: '밝은 주방 조리대 위 계량컵과 함께 놓인 강아지 사료그릇',
+    imageAlt: '사료 그릇과 계량컵이 놓인 식탁 뒤에서 바라보는 강아지 그림',
     sections: [
       {
         heading: '사료 봉지의 기준을 나에게 맞추기',
@@ -446,7 +446,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '물그릇의 위치와 청결도만 바꿔도 마시는 양이 달라질 수 있어요.',
     readMinutes: 2,
     image: '/images/health-nutrition.webp',
-    imageAlt: '주방 한쪽에 놓인 깨끗한 식기와 밝은 자연광',
+    imageAlt: '사료 그릇과 계량컵이 놓인 식탁 뒤에서 바라보는 강아지 그림',
     sections: [
       {
         heading: '마시기 편한 환경 만들기',
@@ -473,7 +473,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '모든 변화가 응급은 아니에요. 하지만 미루지 말아야 할 신호를 알아두면 마음이 조금 가벼워져요.',
     readMinutes: 4,
     image: '/images/health-prevention.webp',
-    imageAlt: '밝은 진료실에서 청진기로 강아지를 살피는 수의사',
+    imageAlt: '진료대에 앉은 강아지와 청진기, 검진 목록 그림',
     sections: [
       {
         heading: '식욕과 물, 배설의 변화',
@@ -513,7 +513,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '검진은 아이의 평소 기록을 가지고 가면 더 구체적인 대화를 나눌 수 있어요.',
     readMinutes: 4,
     image: '/images/health-prevention.webp',
-    imageAlt: '밝은 진료실에서 청진기로 강아지를 살피는 수의사',
+    imageAlt: '진료대에 앉은 강아지와 청진기, 검진 목록 그림',
     sections: [
       {
         heading: '진료 전에 준비할 것',
@@ -547,7 +547,7 @@ export const HEALTH_ARTICLES: HealthArticle[] = [
     dek: '급한 마음에 모든 것을 챙기기보다, 아이의 상태를 정리하는 것부터 시작해요.',
     readMinutes: 3,
     image: '/images/health-prevention.webp',
-    imageAlt: '진료실에서 편안하게 검진을 받고 있는 강아지',
+    imageAlt: '진료대에 앉은 강아지와 청진기, 검진 목록 그림',
     sections: [
       {
         heading: '증상을 시간 순서로 적기',

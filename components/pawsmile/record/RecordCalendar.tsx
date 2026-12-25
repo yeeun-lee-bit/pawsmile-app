@@ -137,7 +137,7 @@ export function RecordCalendar({
                   className={cn(
                     'text-[11px] font-medium leading-none',
                     selected
-                      ? 'text-primary-foreground/85'
+                      ? 'text-primary-foreground/90'
                       : date.getDay() === 0
                         ? 'text-clay/80'
                         : 'text-muted-foreground',

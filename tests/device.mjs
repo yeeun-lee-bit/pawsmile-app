@@ -249,11 +249,11 @@ await step('출시 빌드', async () => {
   sh('input swipe 500 1500 500 900 300'); check('출시 빌드: 재실행 후 기록 유지', await until(() => /오늘의 양치를 마쳤어요/.test(ui()), 60_000))
   await tapUi(/text="우리집"/); await tapUi(/(text|content-desc)="설정"/)
   const row = await until(() => node(ui(), /text="양치 알림"/), 60_000)
-  console.log('알림 줄:', (ui().match(/<node [^>]*양치 알림[^>]*>/g) ?? []).join('\n'))
-  // 스위치는 글자 줄의 오른쪽 끝에 있다. (화면 낭독 정보에서 클래스 이름은 WebView 버전마다 다르다)
   const width = Number(sh('wm size').match(/(\d+)x/)[1])
-  sh(`input tap ${Math.round(width * 0.87)} ${row.y + 20}`)
-  await tapUi(/permission_allow_button"/); await sleep(3000)
+  // 스위치는 글자 줄의 오른쪽 끝에 있다. 화면이 늦게 그려져 눌림이 사라질 수 있으므로 권한 창이 뜰 때까지 다시 누른다.
+  const allow = await until(async () => { sh(`input tap ${Math.round(width * 0.87)} ${row.y + 20}`); await sleep(4000); return node(ui(), /permission_allow_button"/) }, 120_000)
+  if (!allow) throw new Error('알림 권한 창이 뜨지 않음')
+  sh(`input tap ${allow.x} ${allow.y}`); await sleep(3000)
   const n = (sh('dumpsys alarm').match(new RegExp(`Alarm\\{[^}]*${PKG}`, 'g')) ?? []).length
   check('출시 빌드에서도 알림 플러그인 동작', n > 0, `예약 ${n}개`); shot('09-release-settings')
   check('출시 앱 비정상 종료 없음', crashes().length === 0)

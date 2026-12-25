@@ -429,6 +429,7 @@ await section('설정·백업', async () => {
   check('백업 → 삭제 → 복원 왕복 후 동일', same(back, s), diff(back, s))
   await page.getByRole('button', { name: '개인정보처리방침' }).tap()
   const policy = await sheet(page).innerText()
+  check('처리방침에 운영자·문의 이메일 표시', policy.includes('LY STUDIO') && policy.includes('yy24030839@gmail.com'))
   check('처리방침에 지도·ChatGPT 전달 안내, 앱에는 방문 통계 없음', policy.includes('ChatGPT') && policy.includes('네이버지도') && !policy.includes('Vercel'))
   await page.screenshot({ path: `${OUT}/privacy.png` })
   await sheet(page).getByRole('button', { name: '닫기' }).tap(); await page.getByRole('button', { name: '오픈소스 라이선스' }).tap(); await sheet(page).getByText(/capacitor\/core/).first().waitFor(); check('앱 안에서 오픈소스 라이선스 전문 표시', true)
@@ -584,8 +585,14 @@ await section('기록 수정·찾기·내보내기', async () => {
   await context.close()
 })
 await section('사진 품질·습관 안내', async () => {
-  const photo = readFileSync('public/images/smile-dog.webp').toString('base64')
-  const variant = async (filter) => Buffer.from((await maker.evaluate(async ([src, f]) => { const i = new Image(); i.src = `data:image/webp;base64,${src}`; await i.decode(); const c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }); const g = c.getContext('2d'); g.filter = f; g.drawImage(i, 0, 0); return c.toDataURL('image/jpeg', 0.92) }, [photo, filter])).split(',')[1], 'base64')
+  // 사진처럼 밝기가 고루 섞인 시험용 그림(가는 털 모양의 선)을 만들어 밝기·흐림만 바꾼다.
+  const variant = async (filter) => Buffer.from((await maker.evaluate((f) => {
+    const make = () => { const c = Object.assign(document.createElement('canvas'), { width: 1100, height: 825 }); return [c, c.getContext('2d')] }
+    const [src, a] = make(); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    a.fillStyle = '#8a7a68'; a.fillRect(0, 0, 1100, 825)
+    for (let i = 0; i < 9000; i += 1) { const v = 60 + rnd() * 150; a.strokeStyle = `rgb(${v},${v * 0.9},${v * 0.78})`; a.lineWidth = 1 + rnd() * 3; a.beginPath(); const x = rnd() * 1100, y = rnd() * 825; a.moveTo(x, y); a.lineTo(x + rnd() * 40 - 20, y + rnd() * 50); a.stroke() }
+    const [out, b] = make(); b.filter = f; b.drawImage(src, 0, 0); return out.toDataURL('image/jpeg', 0.92)
+  }, filter)).split(',')[1], 'base64')
   const { page, context } = await open({ seed: { ...LEGACY, brushSessions: LEGACY.brushSessions.map((b) => ({ ...b, time: '08:10' })), records: [...LEGACY.records, { ...LEGACY.records[2], id: 'g1', petId: 'pet_a' }] } })
   check('관찰 기록에 맞춘 글과 이유 표시', await page.getByText('최근 잇몸 관찰에 맞춰 골랐어요').isVisible())
   await page.getByRole('button', { name: '이 시간으로 맞추기' }).tap()
@@ -650,16 +657,30 @@ await section('모든 버튼·링크', async () => {
 await section('접근성', async () => {
   const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8')
   const found = new Map()
-  const { page, context } = await open({ seed: LEGACY })
-  for (const path of ['/', '/record', '/check', '/health', '/ourhome', '/health/program', '/nearby', '/consult', '/report', '/settings', '/brush', '/pets/new', '/health/why-bad-breath']) {
-    await visitPath(page, path); await page.waitForTimeout(900); await page.evaluate(axe)
-    for (const v of await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => [x.id, x.impact, x.nodes.slice(0, 3).map((n) => `${n.html.slice(0, 110)} ${(n.any[0]?.message ?? '').slice(0, 130)}`), x.nodes.length]))) found.set(`${path} ${v[0]}`, v)
+  let screens = 0
+  const audit = async (page, name) => {
+    await page.waitForTimeout(900); await page.evaluate(axe); screens += 1
+    for (const v of await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((x) => [x.id, x.impact, x.nodes.slice(0, 6).map((n) => `${n.html.slice(0, 140)} ${(n.any[0]?.message ?? '').slice(0, 150)}`), x.nodes.length]))) found.set(`${name} ${v[0]}`, v)
   }
-  writeFileSync(`${OUT}/axe.json`, JSON.stringify([...found], null, 1))
-  const hard = [...found].filter(([, v]) => v[0] !== 'color-contrast')
-  check('WCAG 2 A·AA 자동 검사 (색 대비 제외)', hard.length === 0, hard.map(([k]) => k).join(' / '))
-  console.log(`정보: 색 대비 기준(4.5:1)에 못 미치는 글자 ${[...found].filter(([, v]) => v[0] === 'color-contrast').reduce((n, [, v]) => n + v[3], 0)}곳`)
+  const { page, context } = await open({ seed: LEGACY })
+  for (const path of ['/', '/record', '/check', '/health', '/ourhome', '/health/program', '/nearby', '/consult', '/report', '/settings', '/brush', '/pets/new', '/pets/edit?id=pet_a', '/health/why-bad-breath']) { await visitPath(page, path); await audit(page, path) }
+  // 탭을 바꾸거나 시트를 열어야 보이는 화면
+  await visitPath(page, '/'); await page.getByRole('button', { name: '월간' }).tap(); await audit(page, '가든 월간'); await page.getByRole('button', { name: '연간' }).tap(); await audit(page, '가든 연간')
+  await page.getByRole('button', { name: '이미 양치했어요' }).tap(); await page.waitForTimeout(3200); await audit(page, '양치한 홈')
+  await visitPath(page, '/record'); await page.getByRole('tab', { name: '통계' }).tap(); await audit(page, '통계'); await page.getByRole('tab', { name: '찾기' }).tap(); await audit(page, '찾기')
+  await page.getByRole('tab', { name: '일지' }).tap(); await page.getByRole('button', { name: '기록 추가', exact: true }).tap(); await audit(page, '기록 종류 시트'); await sheet(page).getByRole('button', { name: '잇몸' }).tap(); await sheet(page).getByRole('button', { name: '기록 저장하기' }).tap(); await audit(page, '잇몸 기록 시트')
+  await visitPath(page, '/check'); await page.getByLabel('앨범에서 미소 사진 선택').setInputFiles(file('a.jpg', clay)); await sheet(page).waitFor(); await audit(page, '사진 확인 시트')
+  await visitPath(page, '/settings'); await page.getByRole('button', { name: '개인정보처리방침' }).tap(); await audit(page, '처리방침 시트')
+  await visitPath(page, '/brush'); await page.getByRole('button', { name: '양치 시작하기' }).tap(); await audit(page, '양치 중')
   await context.close()
+  const fresh = await open()
+  await audit(fresh.page, '첫 실행'); await fresh.page.getByRole('button', { name: '예시 기록으로 먼저 둘러보기' }).tap(); await audit(fresh.page, '예시 홈')
+  await fresh.context.close()
+  writeFileSync(`${OUT}/axe.json`, JSON.stringify([...found], null, 1))
+  const count = (test) => [...found].filter(([, v]) => test(v[0]))
+  check('WCAG 2 A·AA 자동 검사 (색 대비 제외)', count((id) => id !== 'color-contrast').length === 0, `${screens}개 화면 ${count((id) => id !== 'color-contrast').map(([k]) => k).join(' / ')}`)
+  const low = count((id) => id === 'color-contrast')
+  check('글자 색 대비 WCAG AA(4.5:1) 충족', low.length === 0, `미달 ${low.reduce((n, [, v]) => n + v[3], 0)}곳 ${low.map(([k]) => k.replace(' color-contrast', '')).join(', ')}`)
 })
 
 // ---- 3. 모바일 화면 -------------------------------------------------------

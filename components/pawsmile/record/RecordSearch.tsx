@@ -105,7 +105,7 @@ export function RecordSearch({ today, onSelect }: { today: string; onSelect: (en
           value={query}
           onChange={(event) => setQuery(event.target.value.slice(0, 40))}
           placeholder="예: 스케일링, 잇몸"
-          className="h-12 w-full [&::-webkit-search-cancel-button]:hidden rounded-[16px] border border-line bg-card pl-10 pr-3 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-12 w-full [&::-webkit-search-cancel-button]:hidden rounded-[16px] border border-line bg-card pl-10 pr-3 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
       </div>
       <div role="group" aria-label="찾을 기간" className="mt-3 flex gap-2">

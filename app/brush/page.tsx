@@ -287,7 +287,7 @@ export default function BrushPage() {
 
       <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col items-center pt-3">
         <div className="text-center">
-          <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-primary/70">{eyebrow}</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-primary/90">{eyebrow}</p>
           <h1 className="mt-2 text-balance font-serif text-[27px] leading-[1.35] tracking-[-0.035em] text-foreground">
             {heading}
           </h1>

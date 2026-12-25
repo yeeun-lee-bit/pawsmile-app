@@ -33,12 +33,12 @@ import { BreedPickerSheet } from './BreedPickerSheet'
 import { BirthPickerSheet, WeightPickerSheet } from './ValuePickerSheets'
 
 const inputClass =
-  'h-12 w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15'
+  'h-12 w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15'
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="px-1 text-[13px] font-bold tracking-[-0.01em] text-primary/80">{title}</h2>
+      <h2 className="px-1 text-[13px] font-bold tracking-[-0.01em] text-primary/90">{title}</h2>
       <div className="mt-2 overflow-hidden rounded-[22px] border border-line bg-card">{children}</div>
     </section>
   )
@@ -66,7 +66,7 @@ function LinkRow({
         <span
           className={cn(
             'truncate text-[15px]',
-            value ? 'font-semibold text-foreground' : 'text-muted-foreground/70',
+            value ? 'font-semibold text-foreground' : 'text-muted-foreground',
           )}
         >
           {value || placeholder}
@@ -326,7 +326,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
         </div>
       </Group>
 
-      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted-foreground">
         이름과 정보는 비워두어도 저장할 수 있어요. 나중에 언제든 채워 넣으세요.
       </p>
 

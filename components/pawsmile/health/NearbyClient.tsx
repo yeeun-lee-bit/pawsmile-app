@@ -69,7 +69,7 @@ export function NearbyClient() {
       <PageHeader title="우리 동네" backHref="/health" />
 
       <div className="mt-5">
-        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">지도에서 찾기</p>
+        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">지도에서 찾기</p>
         <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
           가까운 병원과
           <br />
@@ -104,7 +104,7 @@ export function NearbyClient() {
                 }
               }}
               placeholder="예: 성수동, 분당구"
-              className="h-12 w-full rounded-[16px] border border-line bg-background pl-10 pr-3 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+              className="h-12 w-full rounded-[16px] border border-line bg-background pl-10 pr-3 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
             />
           </div>
           <Button
@@ -209,7 +209,7 @@ export function NearbyClient() {
         </a>
       </div>
 
-      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-4 px-1 text-[12px] leading-relaxed text-muted-foreground">
         지도 앱이 열리지 않으면 사용 중인 기기의 지도 앱에서 &lsquo;{query || selected.keyword}
         &rsquo;을 검색해 보세요. 진료 가능 여부와 운영 시간은 병원에 직접 확인해 주세요.
       </p>

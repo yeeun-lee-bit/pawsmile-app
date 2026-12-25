@@ -42,7 +42,7 @@ export function ArticleClient({ slug }: { slug: string }) {
       <PageHeader title={category.label} backHref="/health" />
 
       <div className="mt-4 px-5">
-        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">
+        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">
           {category.label} · {article.readMinutes}분
         </p>
         <h1 className="mt-2 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
@@ -145,7 +145,7 @@ export function ArticleClient({ slug }: { slug: string }) {
         </section>
       ) : null}
 
-      <p className="mt-7 px-6 text-center text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-7 px-6 text-center text-[12px] leading-relaxed text-muted-foreground">
         이 글은 수의사 감수를 받지 않은 일반적인 건강 정보이며, 아이의 진단이나 치료를 대신하지 않아요.
       </p>
     </article>

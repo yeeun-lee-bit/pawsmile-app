@@ -87,7 +87,7 @@ export default function HomePage() {
               ) : (
                 <img
                   src="/images/hero-dog.webp"
-                  alt="세이지빛 벽과 밝은 나무 바닥 사이에 앉아 환하게 웃는 크림색 강아지"
+                  alt="창가 옆 러그에 앉아 환하게 웃는 강아지 그림"
                   className="h-full w-full object-cover object-[center_18%]"
                   fetchPriority="high"
                 />

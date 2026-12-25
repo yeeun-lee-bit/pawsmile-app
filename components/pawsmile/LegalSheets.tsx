@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { APP_VERSION, CONTACT_EMAIL } from '@/lib/pawsmile/appInfo'
+import { APP_VERSION, CONTACT_EMAIL, OPERATOR_NAME, POLICY_DATE } from '@/lib/pawsmile/appInfo'
 import { BrandMark, Wordmark } from './Brand'
 import { Sheet } from './Sheet'
 
@@ -35,7 +35,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     title: '삭제와 백업',
-    body: '기록은 설정의 데이터 관리에서 백업 파일로 내보내거나 기기에서 바로 지울 수 있어요. 앱을 삭제하면 앱 안에 저장된 기록도 함께 사라집니다. 직접 내보낸 백업 파일과 사진은 암호화되지 않은 채 기기에 남으니, 필요 없어지면 파일 앱에서 지워 주세요.',
+    body: '기록은 설정의 데이터 관리에서 백업 파일로 내보내거나 기기에서 바로 지울 수 있어요. 앱을 삭제하면 앱 안에 저장된 기록도 함께 사라집니다. 직접 내보낸 백업 파일, 표 파일과 사진은 암호화되지 않은 채 기기에 남으니, 필요 없어지면 파일 앱에서 지워 주세요.',
   },
 ]
 
@@ -80,6 +80,13 @@ function Licenses() {
 
 export function LegalSheets({ which, onClose }: { which: LegalKey; onClose: () => void }) {
   const isAbout = which === 'about'
+  const footer = [
+    POLICY_DATE && `시행일 ${POLICY_DATE}`,
+    OPERATOR_NAME && `운영자 ${OPERATOR_NAME}`,
+    CONTACT_EMAIL && `문의 ${CONTACT_EMAIL}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const sections = which === 'privacy' ? PRIVACY_SECTIONS : which === 'terms' ? TERMS_SECTIONS : []
   const title = which === 'privacy' ? '개인정보처리방침' : which === 'terms' ? '이용약관' : which === 'licenses' ? '오픈소스 라이선스' : '앱 정보'
 
@@ -124,9 +131,9 @@ export function LegalSheets({ which, onClose }: { which: LegalKey; onClose: () =
               </p>
             </section>
           ))}
-          <p className="border-t border-line/80 pt-4 text-[12px] leading-relaxed text-muted-foreground">
-            시행일 2026년 1월 1일{CONTACT_EMAIL ? ` · 문의 ${CONTACT_EMAIL}` : ''}
-          </p>
+          {footer ? (
+            <p className="border-t border-line/80 pt-4 text-[12px] leading-relaxed text-muted-foreground">{footer}</p>
+          ) : null}
         </div>
       )}
     </Sheet>

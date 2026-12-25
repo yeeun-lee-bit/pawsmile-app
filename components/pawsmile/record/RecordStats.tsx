@@ -111,7 +111,7 @@ export function RecordStats({ onQuickAdd }: { onQuickAdd: (type: AddType) => voi
             양치 리듬
           </h3>
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary/70" aria-hidden="true" />
+            <Sparkles className="h-3.5 w-3.5 text-primary/90" aria-hidden="true" />
             연속 {currentStreak}일
           </span>
         </div>
@@ -127,7 +127,7 @@ export function RecordStats({ onQuickAdd }: { onQuickAdd: (type: AddType) => voi
             총 양치 <strong className="font-semibold text-foreground">{totalSessions}회</strong>
           </span>
         </div>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground/90">
+        <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
           양치를 기록한 날을 기준으로, 기록을 시작한 날부터 계산해요.
         </p>
       </section>
@@ -169,7 +169,7 @@ export function RecordStats({ onQuickAdd }: { onQuickAdd: (type: AddType) => voi
         {weightSeries.length >= 2 ? (
           <>
             <WeightChart points={weightSeries} />
-            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground/90">
+            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
               점점 달라지는 몸무게를 그래프로 확인해 보세요.
             </p>
           </>

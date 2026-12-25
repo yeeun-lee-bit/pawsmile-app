@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h2 className="px-1 text-[13px] font-bold tracking-[-0.01em] text-primary/80">{title}</h2>
+      <h2 className="px-1 text-[13px] font-bold tracking-[-0.01em] text-primary/90">{title}</h2>
       <div className="mt-2 overflow-hidden rounded-[22px] border border-line bg-card">{children}</div>
     </section>
   )
@@ -373,6 +373,7 @@ export function SettingsClient() {
             title="개발자 문의"
             description={CONTACT_EMAIL}
             onClick={() => {
+              notify('메일 앱을 열어요. 열리지 않으면 이 주소로 보내 주세요.')
               window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`PAWSMILE ${APP_VERSION} 문의`)}`
             }}
             className="border-t border-line/80 hover:bg-muted/60"
@@ -382,7 +383,7 @@ export function SettingsClient() {
         ) : null}
       </Group>
 
-      <p className="mt-6 px-1 text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-6 px-1 text-[12px] leading-relaxed text-muted-foreground">
         기록과 사진은 이 기기에만 저장돼요. 기기를 바꾸기 전에는 백업 파일로 내보내 보관해 주세요.
       </p>
 

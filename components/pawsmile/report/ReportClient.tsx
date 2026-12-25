@@ -108,7 +108,7 @@ export function ReportClient() {
       <PageHeader title="건강 리포트" backHref="/record" />
 
       <div className="mt-5">
-        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">진료 전에 꺼내보는</p>
+        <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">진료 전에 꺼내보는</p>
         <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.4] tracking-[-0.04em] text-foreground">
           수의사 선생님께 보여드리는
           <br />
@@ -163,7 +163,7 @@ export function ReportClient() {
               </ButtonLink>
             </div>
           </div>
-          <p className="mt-4 px-2 text-center text-[12px] leading-relaxed text-muted-foreground/90">
+          <p className="mt-4 px-2 text-center text-[12px] leading-relaxed text-muted-foreground">
             이 리포트는 보호자가 기록한 내용을 정리한 참고 자료이며, 의학적 진단이 아닙니다.
           </p>
         </>
@@ -172,7 +172,7 @@ export function ReportClient() {
           <article className="mt-5 rounded-[26px] border border-line bg-card px-5 pb-6 pt-5 shadow-[0_1px_2px_rgba(36,55,44,0.03),0_20px_50px_-34px_rgba(36,55,44,0.3)]">
             <header className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary/60">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary/90">
                   PAWSMILE Health Report
                 </p>
                 <h2 className="mt-1.5 font-serif text-[25px] leading-[1.3] tracking-[-0.03em] text-foreground">
@@ -414,7 +414,7 @@ export function ReportClient() {
               텍스트 복사
             </Button>
           </div>
-          <p className="mt-3 px-2 text-center text-[12px] leading-relaxed text-muted-foreground/90">
+          <p className="mt-3 px-2 text-center text-[12px] leading-relaxed text-muted-foreground">
             공유 기능이 없는 환경에서는 클립보드에 복사돼요.
           </p>
         </>

@@ -26,7 +26,7 @@ const OPTION_DOT: Record<string, string> = {
 }
 
 const inputClass =
-  'w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15'
+  'w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15'
 
 const labelClass = 'mb-1.5 block px-0.5 text-[13px] font-semibold text-foreground'
 

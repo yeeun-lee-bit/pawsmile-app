@@ -80,7 +80,7 @@ export function BreedPickerSheet({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="견종 검색 (예: 푸들)"
-          className="h-12 w-full rounded-[16px] border border-line bg-card pl-11 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-12 w-full rounded-[16px] border border-line bg-card pl-11 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
       </div>
 
@@ -119,7 +119,7 @@ export function BreedPickerSheet({
                     )}
                   >
                     {breed}
-                    {breed === value ? <span className="text-[12px] text-primary/70">선택됨</span> : null}
+                    {breed === value ? <span className="text-[12px] text-primary/90">선택됨</span> : null}
                   </button>
                 </li>
               ))}
@@ -149,7 +149,7 @@ export function BreedPickerSheet({
                 onChange={(event) => setCustom(event.target.value.slice(0, 40))}
                 placeholder="예: 시츄 믹스"
                 maxLength={40}
-                className="h-12 w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                className="h-12 w-full rounded-[16px] border border-line bg-card px-4 text-[15px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
               />
             </div>
           ) : null}

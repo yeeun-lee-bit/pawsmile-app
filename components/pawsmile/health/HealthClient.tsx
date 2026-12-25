@@ -43,7 +43,7 @@ function ArticleRow({
           className="h-[76px] w-[76px] shrink-0 rounded-[18px] object-cover"
         />
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-semibold text-primary/75">
+          <span className="block text-[12px] font-semibold text-primary/90">
             {categoryLabel} · {readMinutes}분
           </span>
           <span className="mt-1 block text-pretty text-[15px] font-semibold leading-snug tracking-[-0.015em] text-foreground">
@@ -76,7 +76,7 @@ export function HealthClient() {
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <header className="flex items-end justify-between gap-3 py-2">
         <div>
-          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">매일의 건강관리</p>
+          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">매일의 건강관리</p>
           <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
             건강
           </h1>
@@ -133,7 +133,7 @@ export function HealthClient() {
             />
           </span>
           <span className="block px-4 pb-4 pt-3.5">
-            <span className="block text-[12px] font-semibold text-primary/75">
+            <span className="block text-[12px] font-semibold text-primary/90">
               {getCategory(featured.category).label} · {featured.readMinutes}분
             </span>
             <span className="mt-1.5 block text-balance text-[19px] font-bold leading-snug tracking-[-0.025em] text-foreground">
@@ -155,7 +155,7 @@ export function HealthClient() {
         className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
       >
         <span className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-semibold text-primary-foreground/80">
+          <span className="text-[13px] font-semibold text-primary-foreground/90">
             양치 적응 프로그램
           </span>
           <span className="rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
@@ -165,7 +165,7 @@ export function HealthClient() {
         <span className="mt-3 block text-[19px] font-bold leading-snug tracking-[-0.025em]">
           {nextStep ? nextStep.title : '다섯 단계를 모두 마쳤어요'}
         </span>
-        <span className="mt-1 block text-[13px] leading-relaxed text-primary-foreground/80">
+        <span className="mt-1 block text-[13px] leading-relaxed text-primary-foreground/90">
           {nextStep ? nextStep.subtitle : '이제 매일의 양치를 이어가요.'}
         </span>
         <span className="mt-4 flex items-center gap-1.5" aria-hidden="true">
@@ -245,7 +245,7 @@ export function HealthClient() {
         </div>
       </section>
 
-      <p className="mt-6 px-1 pb-2 text-[12px] leading-relaxed text-muted-foreground/90">
+      <p className="mt-6 px-1 pb-2 text-[12px] leading-relaxed text-muted-foreground">
         건강 정보는 참고용이에요. 아이 상태가 걱정될 때는 수의사와 상담해 주세요.
       </p>
     </div>

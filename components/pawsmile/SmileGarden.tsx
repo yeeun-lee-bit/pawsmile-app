@@ -152,7 +152,7 @@ export function SmileGarden() {
     <section aria-labelledby="smile-garden-heading" className="mt-5">
       <div className="flex items-end justify-between gap-3 px-0.5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/65">Smile Garden</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/90">Smile Garden</p>
           <h2
             id="smile-garden-heading"
             className="mt-1 font-serif text-[22px] leading-[1.3] tracking-[-0.03em] text-foreground"
@@ -164,10 +164,10 @@ export function SmileGarden() {
           </p>
         </div>
         <div className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sage-soft px-3 py-2">
-          <span className="text-[11px] font-medium text-primary/70">연속</span>
+          <span className="text-[11px] font-medium text-primary/90">연속</span>
           <span className="tabular text-[15px] font-bold leading-none text-primary">{currentStreak}일</span>
           <span className="h-3 w-px bg-primary/20" aria-hidden="true" />
-          <span className="text-[11px] font-medium text-primary/70">누적</span>
+          <span className="text-[11px] font-medium text-primary/90">누적</span>
           <span className="tabular text-[15px] font-bold leading-none text-primary">{totalSessions}회</span>
         </div>
       </div>
@@ -350,7 +350,7 @@ export function SmileGarden() {
                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold',
                 badge.earned
                   ? 'border-oat/70 bg-card text-primary'
-                  : 'border-line bg-card/55 text-muted-foreground/70',
+                  : 'border-line bg-card/55 text-muted-foreground',
               )}
               aria-label={`${badge.name} 배지, ${badge.earned ? '획득' : `${badge.threshold}일 연속 필요`}`}
             >

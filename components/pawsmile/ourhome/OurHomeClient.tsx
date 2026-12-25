@@ -49,7 +49,7 @@ export function OurHomeClient() {
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <header className="flex items-center justify-between gap-3 py-2">
         <div>
-          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/75">함께하는 공간</p>
+          <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">함께하는 공간</p>
           <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
             우리집
           </h1>
@@ -68,7 +68,7 @@ export function OurHomeClient() {
         className="mt-3 overflow-hidden rounded-[26px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
       >
         <div className="flex items-center justify-between gap-3">
-          <p id="caregiver-heading" className="text-[12px] font-semibold text-primary-foreground/75">
+          <p id="caregiver-heading" className="text-[12px] font-semibold text-primary-foreground/90">
             보호자
           </p>
           <button
@@ -82,7 +82,7 @@ export function OurHomeClient() {
         <p className="mt-1.5 font-serif text-[25px] leading-[1.35] tracking-[-0.03em]">
           {caregiver || '아직 이름이 없어요'}
         </p>
-        <p className="mt-2 text-[13px] leading-relaxed text-primary-foreground/80">
+        <p className="mt-2 text-[13px] leading-relaxed text-primary-foreground/90">
           {stats.totalSessions > 0
             ? `지금까지 ${stats.totalDays}일, 함께 ${stats.totalSessions}번 양치했어요.`
             : '첫 양치를 기록하면 우리집의 기록이 여기서 시작돼요.'}
@@ -93,24 +93,24 @@ export function OurHomeClient() {
             <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
               {stats.totalSessions}
             </p>
-            <p className="mt-1.5 text-[12px] text-primary-foreground/75">함께한 양치</p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/90">함께한 양치</p>
           </div>
           <span className="h-7 w-px bg-white/15" aria-hidden="true" />
           <div className="flex-1 text-center">
             <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
               {stats.bestStreak}
             </p>
-            <p className="mt-1.5 text-[12px] text-primary-foreground/75">최고 연속 일수</p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/90">최고 연속 일수</p>
           </div>
           <span className="h-7 w-px bg-white/15" aria-hidden="true" />
           <div className="flex-1 text-center">
             <p className="tabular text-[19px] font-bold leading-none text-primary-foreground">
               {earnedBadges}
-              <span className="ml-0.5 text-[12px] font-semibold text-primary-foreground/70">
+              <span className="ml-0.5 text-[12px] font-semibold text-primary-foreground/90">
                 /{stats.badges.length}
               </span>
             </p>
-            <p className="mt-1.5 text-[12px] text-primary-foreground/75">스마일 배지</p>
+            <p className="mt-1.5 text-[12px] text-primary-foreground/90">스마일 배지</p>
           </div>
         </div>
       </section>
@@ -259,7 +259,7 @@ export function OurHomeClient() {
               <span
                 className={cn(
                   'mt-2 block text-[12px] font-semibold leading-tight',
-                  badge.earned ? 'text-foreground' : 'text-muted-foreground/70',
+                  badge.earned ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
                 {badge.threshold}일
@@ -377,7 +377,7 @@ export function OurHomeClient() {
           placeholder="예: 지우 엄마"
           autoComplete="nickname"
           maxLength={24}
-          className="h-14 w-full rounded-[16px] border border-line bg-card px-4 text-[16px] text-foreground placeholder:text-muted-foreground/55 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-14 w-full rounded-[16px] border border-line bg-card px-4 text-[16px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
       </Sheet>
 
