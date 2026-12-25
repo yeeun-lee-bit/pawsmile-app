@@ -39,5 +39,7 @@ jobs:
           Check '서명된 AAB 자리까지 내려받음' (@(Get-ChildItem -Recurse $dir -Filter *.aab).Count -eq 1)
           $hash = (Get-FileHash $jks).Hash
           cmd /c scripts\setup-signing.cmd; Check '다시 실행해도 기존 키를 유지' ($LASTEXITCODE -eq 0 -and (Get-FileHash $jks).Hash -eq $hash)
+          $env:FAKE_GH_NO_FILE = '1'
+          cmd /c scripts\setup-signing.cmd; Check '새 서명 파일이 없으면 예전 파일을 받지 않고 멈춤' ($LASTEXITCODE -eq 1)
           Remove-Item -Recurse -Force $dir
           exit 0

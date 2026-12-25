@@ -62,20 +62,23 @@ gh secret set ANDROID_KEY_ALIAS --repo $repo --body pawsmile; $ok = $ok -and $LA
 if (-not $ok) { Stop-Here 'Secrets를 등록하지 못했습니다. 이 파일을 다시 더블클릭해 주세요. 만든 키는 그대로 사용합니다.' }
 
 Write-Host '[5/5] 서명된 AAB 만들기 (10~30분). 창을 닫지 말고 기다려 주세요.'
-$query = "repos/$repo/actions/workflows/android-build.yml/runs?branch=$branch&per_page=1"
+$query = "repos/$repo/actions/workflows/android-build.yml/runs?branch=$branch"
 $run = gh api $query --jq '.workflow_runs[0].id'
 if (-not $run) { Stop-Here 'GitHub에서 빌드 기록을 찾지 못했습니다.' }
 if ((gh api "repos/$repo/actions/runs/$run" --jq '.status') -ne 'completed') { Write-Host '진행 중인 빌드가 끝나기를 기다립니다.' }
 while ((gh api "repos/$repo/actions/runs/$run" --jq '.status') -ne 'completed') { Start-Sleep -Seconds 20 }
-$before = [DateTime]::UtcNow
 gh run rerun $run --repo $repo
 if ($LASTEXITCODE -ne 0) { Stop-Here "빌드를 시작하지 못했습니다. https://github.com/$repo/actions 에서 맨 위 실행을 열고 Re-run all jobs를 눌러 주세요." }
-$jobs = "repos/$repo/actions/runs/$run/artifacts?name=pawsmile-release-signed"
-$found = $false
-while (-not $found) {
+Start-Sleep -Seconds 10
+$started = gh api "repos/$repo/actions/runs/$run" --jq '.run_started_at'
+$files = "repos/$repo/actions/runs/$run/artifacts?name=pawsmile-release-signed"
+$limit = (Get-Date).AddMinutes(90)
+while ($true) {
   Start-Sleep -Seconds 20
-  $found = [int](gh api $jobs --jq '.total_count') -gt 0
-  if (-not $found -and ([DateTime]::UtcNow - $before).TotalMinutes -gt 60) { Stop-Here "60분 안에 끝나지 않았습니다. https://github.com/$repo/actions 를 확인해 주세요." }
+  $status = gh api "repos/$repo/actions/runs/$run" --jq '.status'
+  # 이전에 만든 파일이 아니라 이번 실행에서 새로 만든 파일만 받는다.
+  if (@(gh api $files --jq '.artifacts[].created_at' | Where-Object { [string]::CompareOrdinal($_, $started) -ge 0 }).Count -gt 0) { break }
+  if ($status -eq 'completed' -or (Get-Date) -gt $limit) { Stop-Here "서명된 파일이 만들어지지 않았습니다. https://github.com/$repo/actions/runs/$run 의 화면을 보내 주세요." }
 }
 $out = Join-Path $dir ('signed-' + (Get-Date -Format 'yyyyMMdd-HHmm'))
 gh run download $run --repo $repo --name pawsmile-release-signed --dir $out

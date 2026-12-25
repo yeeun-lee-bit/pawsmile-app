@@ -11,5 +11,5 @@ if (args[0] === 'secret' && args[1] === 'set') {
   const body = args.includes('--body') ? args[args.indexOf('--body') + 1] : readFileSync(0, 'utf8').replace(/[\r\n]+$/, '')
   writeFileSync(join(dir, args[2]), body)
 }
-if (args[0] === 'api') console.log(args[1].includes('/workflows/') ? '123' : args[1].includes('artifacts') ? '1' : 'completed')
+if (args[0] === 'api') console.log(args[1].includes('/workflows/') ? '123' : args[1].includes('artifacts') ? (process.env.FAKE_GH_NO_FILE ? '2001-01-01T00:00:00Z' : new Date().toISOString()) : args.includes('.run_started_at') ? '2026-01-01T00:00:00Z' : 'completed')
 if (args[0] === 'run' && args[1] === 'download') { const out = args[args.indexOf('--dir') + 1]; mkdirSync(out, { recursive: true }); writeFileSync(join(out, 'app-release.aab'), 'test') }
