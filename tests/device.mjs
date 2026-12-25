@@ -37,7 +37,7 @@ async function until(fn, ms = 15_000, gap = 500) {
   }
 }
 const top = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true')
-const ui = () => { sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true'); return sh('cat /sdcard/ui.xml') }
+const ui = () => { sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true'); return sh('cat /sdcard/ui.xml 2>/dev/null || true') }
 function node(xml, pattern) {
   for (const tag of xml.match(/<node [^>]*>/g) ?? []) {
     if (!pattern.test(tag)) continue
@@ -72,7 +72,7 @@ const at = (page, path) => page.waitForFunction((p) => location.pathname.replace
 const nav = (page, name) => page.getByRole('navigation', { name: '주요 메뉴' }).getByRole('link', { name, exact: true }).click()
 
 console.log(`Android ${sh('getprop ro.build.version.release').trim()} (API ${sh('getprop ro.build.version.sdk').trim()})`)
-sh('settings put global window_animation_scale 0; settings put system screen_off_timeout 30000; svc power stayon false')
+sh('settings put global window_animation_scale 0; settings put system screen_off_timeout 1800000; svc power stayon true; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard')
 try { adb('uninstall', PKG) } catch {}
 adb('logcat', '-c')
 
@@ -80,6 +80,7 @@ let page
 let diagnosed = 0
 /** 실패한 순간의 상태를 로그에 남긴다. */
 async function diagnose() {
+  console.log('--- 화면:', sh('dumpsys power | grep -m1 mWakefulness=').trim())
   if ((diagnosed += 1) > 3) return
   console.log('--- 진단:', top().trim())
   try { console.log(await Promise.race([page.evaluate(() => `${location.href} hidden=${document.hidden} ready=${document.readyState}\n${document.body.innerText.slice(0, 400)}\n${document.body.innerHTML.length}`), sleep(5000).then(() => '페이지 응답 없음')])) } catch (error) { console.log(String(error.message).split('\n')[0]) }
@@ -144,9 +145,12 @@ await step('카메라', async () => {
 })
 await step('양치 타이머', async () => {
   await nav(page, '홈'); await page.getByRole('link', { name: '양치 시작하기' }).click(); await at(page, '/brush'); await page.getByRole('button', { name: '양치 시작하기' }).click(); await sleep(2000)
+  sh('svc power stayon false; settings put system screen_off_timeout 15000')
   check('양치 중 화면 켜짐 유지 설정', /KEEP_SCREEN_ON/.test(sh(`dumpsys window windows | grep -A25 "${PKG}/" || true`)))
   await sleep(40_000)
-  check('화면 자동 꺼짐 30초를 넘겨도 켜져 있음', /mWakefulness=Awake/.test(sh('dumpsys power')))
+  const awake = /mWakefulness=Awake/.test(sh('dumpsys power'))
+  sh('settings put system screen_off_timeout 1800000; svc power stayon true; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard')
+  check('화면 자동 꺼짐 15초 설정에서 40초 뒤에도 켜져 있음', awake)
   shot('06-brush')
   sh('input keyevent 4'); await page.getByText('양치를 그만둘까요?').waitFor(); check('양치 중 뒤로 가기: 확인 시트', true)
   await page.getByRole('button', { name: '그만두기' }).last().click(); await at(page, '/')
