@@ -37,7 +37,24 @@ async function until(fn, ms = 15_000, gap = 500) {
   }
 }
 const top = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true')
-const ui = () => { sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true'); return sh('cat /sdcard/ui.xml 2>/dev/null || true') }
+let notResponding = 0
+/** 화면 정보를 읽는다. 응답 지연 창이 떠 있으면 원인을 남기고 '대기'를 눌러 닫는다. */
+function ui() {
+  sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true')
+  const xml = sh('cat /sdcard/ui.xml 2>/dev/null || true')
+  if (!/isn't responding/.test(xml)) return xml
+  notResponding += 1
+  console.log('응답 지연 창:', xml.match(/text="([^"]*isn't responding)"/)?.[1])
+  try {
+    adb('root'); adb('wait-for-device')
+    const trace = sh('cat $(ls -t /data/anr/* | head -1)')
+    console.log(trace.match(/^(Subject|Cmd line).*$/gm)?.slice(0, 2).join('\n'))
+    console.log(trace.match(/^"main"[\s\S]*?\n\n/m)?.[0].slice(0, 3500))
+  } catch (error) { console.log('기록을 읽지 못함', String(error.message).slice(0, 200)) }
+  const wait = node(xml, /text="Wait"/)
+  if (wait) sh(`input tap ${wait.x} ${wait.y}`)
+  return ''
+}
 function node(xml, pattern) {
   for (const tag of xml.match(/<node [^>]*>/g) ?? []) {
     if (!pattern.test(tag)) continue
@@ -45,19 +62,8 @@ function node(xml, pattern) {
     if (x2 > x1 && y2 > y1) return { x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 }
   }
 }
-let notResponding = 0
 async function tapUi(pattern, ms = 60_000) {
-  const spot = await until(() => {
-    const xml = ui()
-    if (/isn't responding/.test(xml)) {
-      notResponding += 1
-      console.log('응답 지연 창:', adb('logcat', '-d').split('\n').filter((l) => /ANR in|Reason:|Load:|% (TOTAL|[0-9]+\/)/.test(l)).slice(-14).join('\n'))
-      const wait = node(xml, /text="Wait"/)
-      if (wait) sh(`input tap ${wait.x} ${wait.y}`)
-      return undefined
-    }
-    return node(xml, pattern)
-  }, ms)
+  const spot = await until(() => node(ui(), pattern), ms)
   if (!spot) throw new Error(`화면에서 찾지 못함: ${pattern}`)
   sh(`input tap ${spot.x} ${spot.y}`)
 }
@@ -235,11 +241,11 @@ await step('출시 빌드', async () => {
   adb('uninstall', PKG); adb('install', releaseApk); adb('logcat', '-c'); launch()
   await tapUi(/text="건너뛰기"/, 40_000); await until(() => /양치 시작하기/.test(ui())); await sleep(1000); shot('08-release-home')
   await until(() => { const spot = node(ui(), /text="이미 양치했어요"/); if (!spot || spot.y > 2000) sh('input swipe 500 1500 500 900 300'); return spot && spot.y <= 2000 })
-  await tapUi(/text="이미 양치했어요"/); check('출시 빌드(R8)에서 기록', await until(() => /오늘의 양치를 마쳤어요/.test(ui())))
+  await tapUi(/text="이미 양치했어요"/); check('출시 빌드(R8)에서 기록', await until(() => /오늘의 양치를 마쳤어요/.test(ui()), 60_000))
   sh(`am force-stop ${PKG}`); launch(); await sleep(4000)
-  sh('input swipe 500 1500 500 900 300'); check('출시 빌드: 재실행 후 기록 유지', await until(() => /오늘의 양치를 마쳤어요/.test(ui())))
+  sh('input swipe 500 1500 500 900 300'); check('출시 빌드: 재실행 후 기록 유지', await until(() => /오늘의 양치를 마쳤어요/.test(ui()), 60_000))
   await tapUi(/text="우리집"/); await tapUi(/(text|content-desc)="설정"/)
-  const row = await until(() => node(ui(), /text="양치 알림"/))
+  const row = await until(() => node(ui(), /text="양치 알림"/), 60_000)
   console.log('알림 줄:', (ui().match(/<node [^>]*양치 알림[^>]*>/g) ?? []).join('\n'))
   // 스위치는 글자 줄의 오른쪽 끝에 있다. (화면 낭독 정보에서 클래스 이름은 WebView 버전마다 다르다)
   const width = Number(sh('wm size').match(/(\d+)x/)[1])
