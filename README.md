@@ -19,11 +19,11 @@
 
 반려견의 건강관리는 특별한 날이 아닌 매일의 작은 습관에서 시작됩니다.
 
-PAWSMILE은 보건계열의 예방적 건강관리 관점과 20년간의 반려생활 경험에서 출발한 반려견 구강관리 서비스입니다. 보호자가 일상 속 변화를 기록하고, 양치 습관을 만들고, 필요한 순간에 기록을 돌아볼 수 있도록 돕습니다.
+PAWSMILE은 보건 분야의 전문지식과 20년간의 반려생활 경험을 바탕으로 개발한 반려견 구강관리 서비스입니다. 보호자가 일상 속 변화를 기록하고, 양치 습관을 만들고, 필요한 순간에 기록을 돌아볼 수 있도록 돕습니다.
 
-수의사, 반려견 미용사, 다양한 보호자의 관점과 의견을 폭넓게 수렴하며 발전하는 서비스를 지향합니다.
+다양한 분야의 전문인 의견과 피드백을 반영하며 지속적으로 발전하는 서비스를 지향합니다.
 
-Born from a preventive health perspective and two decades of living with dogs, PAWSMILE aims to make everyday oral care easier, more consistent, and more meaningful.
+Built on healthcare knowledge and two decades of living with dogs, PAWSMILE aims to make everyday oral care easier, more consistent, and more meaningful.
 
 ## Everyday care, made simple
 
@@ -39,7 +39,7 @@ Born from a preventive health perspective and two decades of living with dogs, P
 
 - **Prevention first** — 치료 이전에 일상적인 관리와 관찰을 중요하게 생각합니다.
 - **Pet-centered design** — 반려견과 보호자 모두에게 부담이 적은 경험을 추구합니다.
-- **Multiple perspectives** — 다양한 현장 전문가와 보호자의 의견을 수렴하는 것을 목표로 합니다.
+- **Multiple perspectives** — 다양한 분야의 전문인 의견과 피드백을 반영하는 것을 목표로 합니다.
 - **Privacy by design** — 개인 기록은 기기 중심으로 관리합니다.
 
 ## Product & technology
