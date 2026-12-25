@@ -98,6 +98,8 @@ jobs:
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify app/build/outputs/apk/release/app-release.apk
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep 'jar verified'
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^package|targetSdk|minSdk|uses-permission|application-label:"
+          if "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep application-debuggable; then echo "출시 빌드가 디버그 가능 상태입니다"; exit 1; fi
+          echo "출시 빌드 debuggable=false 확인"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/release-throwaway.apk"
           rm -rf app/build/outputs/apk/release app/build/outputs/bundle/release
           ./gradlew --no-daemon assembleDebug -Ppawsmile.versionCode=2
