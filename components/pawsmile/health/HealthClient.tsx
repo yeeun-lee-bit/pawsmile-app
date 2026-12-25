@@ -144,42 +144,44 @@ export function HealthClient() {
             </span>
           </span>
         </Link>
-      ) : (
+      ) : filter !== 'all' ? (
         <p className="mt-3 px-0.5 text-[13px] leading-relaxed text-muted-foreground">
           {getCategory(filter as HealthCategoryId).description}
         </p>
-      )}
+      ) : null}
 
-      <Link
-        href="/health/program"
-        className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
-      >
-        <span className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-semibold text-primary-foreground/90">
-            양치 적응 프로그램
+      {filter === 'oral' ? (
+        <Link
+          href="/health/program"
+          className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-semibold text-primary-foreground/90">
+              양치 적응 프로그램
+            </span>
+            <span className="rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
+              {doneCount}/{PROGRAM_STEPS.length} 단계
+            </span>
           </span>
-          <span className="rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
-            {doneCount}/{PROGRAM_STEPS.length} 단계
+          <span className="mt-3 block text-[19px] font-bold leading-snug tracking-[-0.025em]">
+            {nextStep ? nextStep.title : '다섯 단계를 모두 마쳤어요'}
           </span>
-        </span>
-        <span className="mt-3 block text-[19px] font-bold leading-snug tracking-[-0.025em]">
-          {nextStep ? nextStep.title : '다섯 단계를 모두 마쳤어요'}
-        </span>
-        <span className="mt-1 block text-[13px] leading-relaxed text-primary-foreground/90">
-          {nextStep ? nextStep.subtitle : '이제 매일의 양치를 이어가요.'}
-        </span>
-        <span className="mt-4 flex items-center gap-1.5" aria-hidden="true">
-          {PROGRAM_STEPS.map((step) => (
-            <span
-              key={step.id}
-              className={cn(
-                'h-1.5 flex-1 rounded-full transition-colors',
-                doneIds.includes(step.id) ? 'bg-accent' : 'bg-white/20',
-              )}
-            />
-          ))}
-        </span>
-      </Link>
+          <span className="mt-1 block text-[13px] leading-relaxed text-primary-foreground/90">
+            {nextStep ? nextStep.subtitle : '이제 매일의 양치를 이어가요.'}
+          </span>
+          <span className="mt-4 flex items-center gap-1.5" aria-hidden="true">
+            {PROGRAM_STEPS.map((step) => (
+              <span
+                key={step.id}
+                className={cn(
+                  'h-1.5 flex-1 rounded-full transition-colors',
+                  doneIds.includes(step.id) ? 'bg-accent' : 'bg-white/20',
+                )}
+              />
+            ))}
+          </span>
+        </Link>
+      ) : null}
 
       <section aria-labelledby="articles-heading" className="mt-7">
         <h2
