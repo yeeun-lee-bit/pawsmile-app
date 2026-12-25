@@ -8,7 +8,7 @@
 
 오늘의 작은 관리가 함께하는 내일을 만듭니다.
 
-[Explore PAWSMILE](https://pawsmile.pages.dev/) · [Web repository](https://github.com/yeeun-lee-bit/pawsmile-web) · [Feedback](https://github.com/yeeun-lee-bit/pawsmile_app/issues)
+[Web repository](https://github.com/yeeun-lee-bit/pawsmile-web) · [Feedback](https://github.com/yeeun-lee-bit/pawsmile_app/issues)
 
 </div>
 
