@@ -87,18 +87,35 @@ base64 -i pawsmile-upload.jks | pbcopy
 
 새 앱은 Android 16(API 36) 이상을 대상으로 해야 하며, 이 프로젝트는 API 37로 설정되어 있습니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/11926878))
 
-## 6. `main` 병합 전에 해결할 것
+## 6. `main` 병합 전에 확인할 것
 
-지금 `main`(dentipet.vercel.app)은 이 앱과 **저장 형식이 다른 별개의 앱**입니다.
+이 저장소의 `main`은 이전 웹 앱(dentipet)입니다. 새 앱은 같은 주소에 배포되면 이전 저장소(IndexedDB `pawsmile`)를 읽어 자동으로 옮기고 원본은 남겨 둡니다.
 
-| | 기존 `main` | 1.0.0 |
-|---|---|---|
-| 브라우저 저장소 | IndexedDB `pawsmile` | IndexedDB `pawsmile-main` |
-| 데이터 구조 | 양치·사진 점수·관찰·진료·훈련·건강 5종·체크리스트 | 양치·사진·기록 9종·적응 단계 |
-| 언어 | 한국어·영어 | 한국어 |
-| 백업 파일 | 서로 가져올 수 없음 | 서로 가져올 수 없음 |
+- 운영 중인 웹 `pawsmile-web`은 별도 저장소이며 이 병합의 영향을 받지 않습니다.
+- 이전 웹의 건강 5종·체크리스트는 화면에 모두 나타나지는 않지만 백업에는 보존됩니다.
+- 이전 서비스 워커(`sw.js`)가 옛 화면을 계속 보여줄 수 있는 문제는 확인하지 못했습니다. 병합 전에 미리보기 주소가 아닌 실제 주소에서 확인해야 합니다.
+- Android·iOS 앱은 새로 설치되는 앱이라 이 문제와 무관합니다.
 
-- 병합해 같은 주소에 배포하면 기존 웹 사용자의 기록은 지워지지는 않지만 **화면에 보이지 않습니다.**
-- 기존 서비스 워커(`sw.js`)가 옛 화면을 계속 보여줄 수도 있습니다.
-- Android 앱은 새로 설치되는 앱이라 이 문제와 무관합니다.
-- 병합하려면 먼저 옛 데이터 변환 기능을 만들거나, 웹은 기존 앱을 유지해야 합니다.
+## 7. 웹과 백업 주고받기
+
+앱과 웹은 **자동으로 동기화되지 않습니다.** 설정의 백업 파일로만 옮길 수 있고, 가져오면 그 기기의 기록이 파일 내용으로 바뀝니다. 앱에만 있는 기록(식욕·투약·메모 등)은 웹 화면에 보이지 않지만 다시 앱으로 가져오면 남아 있습니다.
+
+## 8. iOS
+
+- Bundle ID `com.lystudio.pawsmile`, 버전 1.0.0(1), iPhone 전용, iOS 16 이상
+- 빌드 확인: Actions > **iOS 빌드 확인 (미서명)** 을 직접 실행하거나 커밋 메시지에 `[ios]`를 넣습니다. 비공개 저장소의 macOS 실행 시간은 10배로 계산됩니다.
+- 지금 만들어지는 파일은 **서명되지 않아 App Store에 올릴 수 없습니다.**
+
+직접 할 일
+
+1. Apple Developer Program 가입
+2. App Store Connect에서 위 Bundle ID로 앱 만들기
+3. Mac의 Xcode에서 `pnpm build:app && pnpm exec cap sync ios` 후 `ios/App/App.xcodeproj`를 열고 Team 선택
+4. 실제 iPhone에서 촬영·앨범·위치·알림·백업 공유 확인
+5. Archive 후 TestFlight에 올리기
+
+현재 업로드에는 Xcode 26 이상과 iOS 26 SDK가 필요합니다. 2027년 4월부터는 iOS 27 SDK가 필요하므로 그 뒤에 제출한다면 Xcode 27로 빌드하세요. ([Apple 안내](https://developer.apple.com/ios/submit/))
+
+## 9. 예상 비용
+
+서버와 유료 API가 없어 앱 운영에 드는 정기 서버 비용은 없습니다. 개발자 계정 비용(Google Play 등록비, Apple 연간 회비)과 GitHub Actions 무료 한도는 가입 화면에서 현재 금액을 확인하세요.

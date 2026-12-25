@@ -63,6 +63,14 @@ async function tapUi(pattern, ms = 60_000) {
 }
 const launch = () => sh(`am start -W -n ${PKG}/${PKG}.MainActivity`)
 
+// 부팅 직후에는 시스템 서비스가 다시 시작되기도 하므로, 같은 system_server가 40초 동안 살아 있을 때까지 기다린다.
+let pid = '', since = Date.now()
+await until(() => {
+  let now = ''
+  try { now = sh('pidof system_server').trim(); sh('pm path android; cmd activity get-current-user') } catch { now = '' }
+  if (!now || now !== pid) { pid = now; since = Date.now() }
+  return now && Date.now() - since > 40_000
+}, 6 * 60_000, 4000)
 const [device] = await _android.devices()
 device.setDefaultTimeout(60_000)
 async function open() {
@@ -91,7 +99,7 @@ let page
 let diagnosed = 0
 /** 실패한 순간의 상태를 로그에 남긴다. */
 async function diagnose() {
-  console.log('--- 화면:', sh('dumpsys power | grep -m1 mWakefulness=').trim())
+  try { console.log('--- 화면:', sh('dumpsys power | grep -m1 mWakefulness= || true').trim()) } catch { return }
   if ((diagnosed += 1) > 3) return
   console.log('--- 진단:', top().trim())
   try { console.log(await Promise.race([page.evaluate(() => `${location.href} hidden=${document.hidden} ready=${document.readyState}\n${document.body.innerText.slice(0, 400)}\n${document.body.innerHTML.length}`), sleep(5000).then(() => '페이지 응답 없음')])) } catch (error) { console.log(String(error.message).split('\n')[0]) }
