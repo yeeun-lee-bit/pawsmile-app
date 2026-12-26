@@ -1,19 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
+@import './shadcn-tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
 
-:root {
-  --font-noto-kr: 'Noto Sans KR Variable';
-  --font-fraunces: 'Fraunces Variable';
-}
-
 @theme inline {
-  --font-sans: var(--font-noto-kr), 'Pretendard', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), var(--font-noto-kr), Georgia, serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -32,150 +23,125 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-
-  --color-forest: var(--forest);
-  --color-forest-soft: var(--forest-soft);
-  --color-cream: var(--cream);
-  --color-cream-dim: var(--cream-dim);
-  --color-shell: var(--shell);
-  --color-sage-50: var(--sage-50);
-  --color-sage-100: var(--sage-100);
-  --color-sage-200: var(--sage-200);
-  --color-sage-300: var(--sage-300);
-  --color-sage-400: var(--sage-400);
-  --color-sage-500: var(--sage-500);
-  --color-sage-600: var(--sage-600);
-  --color-sage-700: var(--sage-700);
-  --color-sage-800: var(--sage-800);
-  --color-apricot: var(--apricot);
-  --color-apricot-soft: var(--apricot-soft);
+  --color-canvas: var(--canvas);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-oat: var(--oat);
+  --color-oat-soft: var(--oat-soft);
+  --color-line: var(--line);
+  --color-garden: var(--garden);
+  --color-garden-deep: var(--garden-deep);
   --color-clay: var(--clay);
   --color-clay-soft: var(--clay-soft);
+  --color-tile-empty: var(--tile-empty);
+  --color-tile-tooth: var(--tile-tooth);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans:
+    var(--font-pretendard), 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-serif: 'Gowun Batang', var(--font-pretendard), serif;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.5rem;
+
+  --shadow-soft: 0 1px 2px rgb(36 55 44 / 0.04), 0 10px 30px rgb(36 55 44 / 0.05);
+  --shadow-float: 0 18px 50px rgb(36 55 44 / 0.16);
 }
 
 :root {
   color-scheme: light;
-
-  --background: #f4f1e9;
-  --foreground: #1f2620;
-  --card: #fcfaf5;
-  --card-foreground: #1f2620;
-  --popover: #fcfaf5;
-  --popover-foreground: #1f2620;
-  --primary: #46654c;
-  --primary-foreground: #f8f6ee;
-  --secondary: #e6ecde;
-  --secondary-foreground: #293d2f;
-  --muted: #ece7db;
-  --muted-foreground: #697166;
-  --accent: #ecdcc9;
-  --accent-foreground: #5a3a22;
-  --destructive: #ac4a35;
-  --border: #e2ddcf;
-  --input: #d9d3c3;
-  --ring: #46654c;
-
-  --forest: #1d3125;
-  --forest-soft: #2b4334;
-  --cream: #f6f3e9;
-  --cream-dim: #cfd3c2;
-  --shell: #dbe0d2;
-  --sage-50: #f0f4ec;
-  --sage-100: #e4ecdd;
-  --sage-200: #cddec4;
-  --sage-300: #abc2a0;
-  --sage-400: #829f7c;
-  --sage-500: #5d7f61;
-  --sage-600: #46654c;
-  --sage-700: #344b3b;
-  --sage-800: #25382b;
-  --apricot: #d79c6e;
-  --apricot-soft: #f3e4d4;
-  --clay: #b1593b;
-  --clay-soft: #f2ddd3;
-
-  --chart-1: #46654c;
-  --chart-2: #829f7c;
-  --chart-3: #d79c6e;
-  --chart-4: #b1593b;
-  --chart-5: #25382b;
-
-  --radius: 1.1rem;
-
-  --sidebar: #fcfaf5;
-  --sidebar-foreground: #1f2620;
-  --sidebar-primary: #46654c;
-  --sidebar-primary-foreground: #f8f6ee;
-  --sidebar-accent: #e6ecde;
-  --sidebar-accent-foreground: #293d2f;
-  --sidebar-border: #e2ddcf;
-  --sidebar-ring: #46654c;
+  --background: #fafaf7;
+  --foreground: #24372c;
+  --card: #ffffff;
+  --card-foreground: #24372c;
+  --popover: #ffffff;
+  --popover-foreground: #24372c;
+  --primary: #365c48;
+  --primary-foreground: #ffffff;
+  --secondary: #a8bfa5;
+  --secondary-foreground: #24372c;
+  --muted: #f2f1eb;
+  --muted-foreground: #5f6a62;
+  --accent: #e9cba5;
+  --accent-foreground: #24372c;
+  --destructive: #905841;
+  --border: #e7e5dc;
+  --input: #e2e0d6;
+  --ring: #365c48;
+  --canvas: #ece9e1;
+  --sage: #a8bfa5;
+  --sage-soft: #e9f0e6;
+  --oat: #e9cba5;
+  --oat-soft: #f5ede1;
+  --line: #e7e5dc;
+  --garden: #7d9b83;
+  --garden-deep: #5b7b65;
+  --clay: #905841;
+  --clay-soft: #f4e4da;
+  --tile-empty: #f3ece1;
+  --tile-tooth: #dccab5;
+  --radius: 1rem;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    border-color: var(--border);
   }
 
   html {
-    -webkit-tap-highlight-color: transparent;
-    text-size-adjust: 100%;
-  }
-
-  ul,
-  ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    background-color: var(--canvas);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  ::selection {
-    background: var(--sage-200);
-    color: var(--forest);
+    margin: 0;
+    background-color: var(--canvas);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
   button,
-  a {
+  a,
+  input,
+  textarea,
+  select {
+    font: inherit;
     -webkit-tap-highlight-color: transparent;
   }
 
-  input[type='time']::-webkit-calendar-picker-indicator,
-  input[type='date']::-webkit-calendar-picker-indicator {
-    opacity: 0.45;
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+
+  ::selection {
+    background-color: var(--sage-soft);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 
 @layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
   .no-scrollbar {
-    scrollbar-width: none;
     -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -183,22 +149,99 @@
   }
 
   .safe-bottom {
-    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
   }
 
   .safe-top {
-    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-top: max(env(safe-area-inset-top), 0px);
   }
 
-  .text-shadow-soft {
-    text-shadow: 0 1px 18px rgb(29 49 37 / 0.35);
+  .pressable {
+    transition:
+      transform 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
+  }
+
+  .pressable:active {
+    transform: scale(0.975);
+  }
+
+  .screen-enter {
+    animation: screen-enter 420ms cubic-bezier(0.22, 0.82, 0.3, 1) backwards;
+  }
+
+  .screen-fade {
+    animation: fade-in 320ms ease both;
+  }
+
+  .stagger > * {
+    animation: rise-in 560ms cubic-bezier(0.22, 0.82, 0.3, 1) backwards;
+  }
+
+  .stagger > *:nth-child(1) {
+    animation-delay: 40ms;
+  }
+  .stagger > *:nth-child(2) {
+    animation-delay: 100ms;
+  }
+  .stagger > *:nth-child(3) {
+    animation-delay: 160ms;
+  }
+  .stagger > *:nth-child(4) {
+    animation-delay: 220ms;
+  }
+  .stagger > *:nth-child(5) {
+    animation-delay: 280ms;
+  }
+  .stagger > *:nth-child(6) {
+    animation-delay: 340ms;
+  }
+  .stagger > *:nth-child(7) {
+    animation-delay: 400ms;
+  }
+  .stagger > *:nth-child(8) {
+    animation-delay: 460ms;
+  }
+
+  .sheet-panel {
+    animation: sheet-up 360ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  }
+
+  .backdrop-in {
+    animation: fade-in 200ms ease both;
+  }
+
+  .toast-in {
+    animation: toast-in 280ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  }
+
+  .sparkle-twinkle {
+    animation: twinkle 2.6s ease-in-out infinite;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    top: -18px;
+    width: 8px;
+    height: 13px;
+    border-radius: 3px;
+    pointer-events: none;
+    animation: confetti-fall var(--confetti-duration, 3000ms) cubic-bezier(0.22, 0.61, 0.36, 1)
+      var(--confetti-delay, 0ms) both;
+  }
+
+  .completed-pop {
+    animation: pop-in 520ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
   }
 }
 
-@keyframes rise {
+@keyframes screen-enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -206,7 +249,27 @@
   }
 }
 
-@keyframes fade {
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
   from {
     opacity: 0;
   }
@@ -215,112 +278,101 @@
   }
 }
 
-@keyframes sheen {
+@keyframes toast-in {
   from {
-    transform: translateX(-120%);
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
   }
   to {
-    transform: translateX(320%);
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-@keyframes breathe {
+@keyframes twinkle {
   0%,
   100% {
-    opacity: 0.6;
-    transform: scale(0.97);
+    opacity: 0.2;
+    transform: scale(0.6) rotate(0deg);
   }
   50% {
+    opacity: 1;
+    transform: scale(1) rotate(35deg);
+  }
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--confetti-dx, 0px), 106vh, 0) rotate(var(--confetti-rot, 220deg));
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
     opacity: 1;
     transform: scale(1);
   }
 }
 
-@keyframes flash {
-  from {
-    opacity: 0.9;
+@keyframes ring-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(168 191 165 / 0);
   }
-  to {
+  50% {
+    box-shadow: 0 0 0 8px rgb(168 191 165 / 0.25);
+  }
+}
+
+@keyframes music-note {
+  0% {
     opacity: 0;
+    transform: translateY(4px);
   }
-}
-
-.anim-rise {
-  animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) both;
-}
-
-.anim-fade {
-  animation: fade 0.35s ease both;
-}
-
-.anim-breathe {
-  animation: breathe 2.6s ease-in-out infinite;
-}
-
-.anim-flash {
-  animation: flash 0.45s ease-out both;
-}
-
-.anim-sheen {
-  animation: sheen 1.6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anim-rise,
-  .anim-fade,
-  .anim-breathe,
-  .anim-flash,
-  .anim-sheen {
-    animation: none;
+  30% {
+    opacity: 1;
   }
-}
-
-/* iOS Safari: 16px 미만 입력칸은 포커스 때 화면이 확대되고, 날짜·시간 입력은 폭이 무너집니다. */
-@supports (-webkit-touch-callout: none) {
-  input,
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
-  input[type='date'],
-  input[type='time'] {
-    -webkit-appearance: none;
-    appearance: none;
-    min-width: 0;
-    text-align: left;
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise,
-  .anim-fade,
-  .anim-breathe,
-  .anim-sheen {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-}
-
-/* 수의사용 리포트를 인쇄·PDF로 저장할 때 화면 틀을 풀어 전체 내용을 출력합니다. */
-@media print {
-  aside, nav, [data-sonner-toaster] { display: none !important; }
-  body div:has(#app-scroll), #phone-frame, #app-scroll {
-    display: block !important; height: auto !important; max-height: none !important; width: auto !important;
-    overflow: visible !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; background: #fff !important;
-  }
-  .anim-rise { animation: none !important; transform: none !important; opacity: 1 !important; }
-}
-
-/* UI readability preview: preserve brand palette and existing behavior. */
-:root { --background:#f7f5ef; --card:#fffdf9; --muted-foreground:#505b50; --border:#d5d8cd; --primary:#36583e; }
-@media screen {
- #app-scroll { font-size: 16px; line-height: 1.6; }
- #app-scroll :is(h1,h2,h3) { font-weight: 700; letter-spacing: -.025em; }
- #app-scroll h1 { font-size: clamp(24px, 6vw, 28px); line-height: 1.3; }
- #app-scroll h2 { font-size: 20px; line-height: 1.4; }
- #app-scroll .text-xs { font-size: 13px; line-height: 1.5; }
- #app-scroll .text-sm { font-size: 15px; line-height: 1.55; }
- #app-scroll :is(button,a,input,select,textarea):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
- #phone-frame nav a { min-height: 48px; }
- #phone-frame nav a svg { width: 24px; height: 24px; }
- #phone-frame nav a span { font-size: 12px; font-weight: 600; }
 }

@@ -1,0 +1,45 @@
+name: 서명 준비 스크립트 시험 (Windows)
+
+# 실제 GitHub 설정은 바꾸지 않는다. 가짜 gh로 키 생성, 등록 값, 다시 실행했을 때의 동작을 확인한다.
+on:
+  push:
+    branches: ['release/**']
+    paths: ['scripts/setup-signing.*', 'tests/fake-gh.mjs', '.github/workflows/signing-script.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # 바깥 확인은 pwsh로 하고, setup-signing.cmd는 사용자의 Windows와 같은 PowerShell 5.1을 쓴다.
+      - name: 더블클릭과 같은 방법으로 실행
+        shell: pwsh
+        run: |
+          $env:PSModulePath = ''
+          $fake = "$env:RUNNER_TEMP\fake"; New-Item -ItemType Directory -Force $fake | Out-Null
+          Set-Content -Encoding ascii "$fake\gh.cmd" "@node `"$env:GITHUB_WORKSPACE\tests\fake-gh.mjs`" %*"
+          $env:Path = "$fake;$env:JAVA_HOME_21_X64\bin;$env:Path"; $env:FAKE_GH_DIR = "$env:RUNNER_TEMP\out"
+          $dir = Join-Path $HOME 'pawsmile-signing'; $jks = "$dir\pawsmile-upload.jks"
+          function Check($name, $ok) { if (-not $ok) { throw "FAIL $name" }; Write-Host "PASS $name" }
+
+          $env:FAKE_GH_SAVED = 'ANDROID_KEYSTORE_BASE64'
+          cmd /c scripts\setup-signing.cmd; Check '이미 등록된 키가 있으면 새로 만들지 않고 멈춤' ($LASTEXITCODE -eq 1 -and -not (Test-Path $jks))
+          $env:FAKE_GH_SAVED = ''
+          cmd /c scripts\setup-signing.cmd; Check '처음부터 끝까지 실행' ($LASTEXITCODE -eq 0)
+          $sent = [Convert]::FromBase64String([IO.File]::ReadAllText("$env:FAKE_GH_DIR\ANDROID_KEYSTORE_BASE64"))
+          Check '등록한 키가 만든 키와 같음' ([Convert]::ToBase64String($sent) -ceq [Convert]::ToBase64String([IO.File]::ReadAllBytes($jks)))
+          $env:PW = [IO.File]::ReadAllText("$env:FAKE_GH_DIR\ANDROID_KEYSTORE_PASSWORD")
+          $alias = [IO.File]::ReadAllText("$env:FAKE_GH_DIR\ANDROID_KEY_ALIAS")
+          keytool -list -keystore $jks -storepass:env PW -alias $alias; Check '등록한 비밀번호와 별칭으로 키가 열림' ($LASTEXITCODE -eq 0 -and $env:PW.Length -eq 28)
+          Check '키 비밀번호도 같음' ([IO.File]::ReadAllText("$env:FAKE_GH_DIR\ANDROID_KEY_PASSWORD") -ceq $env:PW)
+          Check '서명된 AAB 자리까지 내려받음' (@(Get-ChildItem -Recurse $dir -Filter *.aab).Count -eq 1)
+          $hash = (Get-FileHash $jks).Hash
+          cmd /c scripts\setup-signing.cmd; Check '다시 실행해도 기존 키를 유지' ($LASTEXITCODE -eq 0 -and (Get-FileHash $jks).Hash -eq $hash)
+          $env:FAKE_GH_NO_FILE = '1'
+          cmd /c scripts\setup-signing.cmd; Check '새 서명 파일이 없으면 예전 파일을 받지 않고 멈춤' ($LASTEXITCODE -eq 1)
+          Remove-Item -Recurse -Force $dir
+          exit 0

@@ -1,21 +1,27 @@
 import type { MetadataRoute } from 'next'
-import { tr } from '@/lib/i18n'
 
+// 정적 내보내기(앱 빌드)에서 필요
 export const dynamic = 'force-static'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: tr("PAWSMILE — 반려견 구강관리"),
+    name: 'PAWSMILE — 매일의 양치, 더 오래 함께하는 시간',
     short_name: 'PAWSMILE',
-    lang: 'ko',
-    start_url: '/home',
+    description: '반려견의 구강 관리와 매일의 작은 습관을 함께 기록하는 앱',
+    start_url: '/',
     display: 'standalone',
-    background_color: '#1d3125',
-    theme_color: '#1d3125',
+    background_color: '#fafaf7',
+    theme_color: '#fafaf7',
+    lang: 'ko',
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      {
+        src: '/icon.svg',
+        sizes: 'any',
+        type: 'image/svg+xml',
+        purpose: 'any',
+      },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }

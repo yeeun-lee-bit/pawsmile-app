@@ -1,0 +1,49 @@
+name: iOS 빌드 확인 (미서명)
+
+# 비공개 저장소의 macOS 실행 시간은 Linux보다 10배로 계산되므로, 직접 실행하거나
+# 커밋 메시지에 [ios]를 넣었을 때만 돌린다. 여기서 만든 파일은 App Store에 올릴 수 없다.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**']
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ios]')
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:app && pnpm exec cap sync ios
+      - name: 실제 기기용 출시 빌드 (미서명, 컴파일 확인)
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet build
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print MinimumOSVersion' -c 'Print DTSDKName' "$APP/Info.plist"
+          ls "$APP/PrivacyInfo.xcprivacy" && du -sh "$APP"
+      - name: 시뮬레이터에서 실행
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet build
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
+          xcrun simctl install "$ID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$ID" com.lystudio.pawsmile
+          sleep 25
+          mkdir -p ios-results && xcrun simctl io "$ID" screenshot ios-results/launch.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.lystudio.pawsmile
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-results
+          path: ios-results
+          retention-days: 14
