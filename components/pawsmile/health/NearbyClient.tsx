@@ -1,13 +1,14 @@
 'use client'
 
 import { Crosshair, ExternalLink, MapPin } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Button } from '@/components/pawsmile/Button'
 import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { josa } from '@/lib/pawsmile/korean'
 import { cn } from '@/lib/utils'
+import { filterHospitals, loadHospitals, HOSPITAL_DATA_DATE, type HospitalRow } from '@/lib/pawsmile/hospitals'
 
 interface PlaceCategory {
   id: string
@@ -60,9 +61,23 @@ export function NearbyClient() {
   const [coords, setCoords] = useState<Coords | null>(null)
   const [locating, setLocating] = useState(false)
   const [selected, setSelected] = useState<PlaceCategory>(CATEGORIES[0])
+  const [hospitalRows,setHospitalRows] = useState<HospitalRow[]>([])
+  const [hospitalState,setHospitalState] = useState<'loading'|'ready'|'error'>('loading')
+  const [showCount,setShowCount] = useState(5)
+  const [hospitalRetry,setHospitalRetry] = useState(0)
 
   const trimmedRegion = region.trim()
   const hasLocation = Boolean(trimmedRegion || coords)
+  const isHospitalCategory = !['walk','meetup'].includes(selected.id)
+  useEffect(() => {
+    if (!hasLocation || !isHospitalCategory) return
+    let cancelled=false
+    setHospitalState('loading')
+    void loadHospitals().then(rows=>{if(!cancelled){setHospitalRows(rows);setHospitalState('ready')}}).catch(()=>{if(!cancelled)setHospitalState('error')})
+    return ()=>{cancelled=true}
+  },[hasLocation,isHospitalCategory,hospitalRetry])
+  useEffect(()=>setShowCount(5),[trimmedRegion,coords,selected.id])
+  const hospitals=useMemo(()=>filterHospitals(hospitalRows,trimmedRegion,coords,selected.id),[hospitalRows,trimmedRegion,coords,selected.id])
 
   const [locationMessage, setLocationMessage] = useState('')
   const requestId = useRef(0)
@@ -129,8 +144,7 @@ export function NearbyClient() {
           산책 장소를 찾아요
         </h1>
         <p className="mt-3 text-pretty text-[14px] leading-relaxed text-muted-foreground">
-          PAWSMILE은 병원 정보를 직접 보관하지 않아요. 지역을 알려주면 지도 앱의 검색 결과로
-          이어드려요.
+          공공데이터에 등록된 가까운 동물병원을 확인하고, 지도 앱으로 상세 정보를 확인할 수 있어요.
         </p>
       </div>
 
@@ -224,6 +238,49 @@ export function NearbyClient() {
           {selected.label} · {selected.hint}
         </p>
       </section>
+
+      {hasLocation && isHospitalCategory ? (
+        <section className="mt-5" aria-labelledby="hospital-results">
+          <div className="flex items-end justify-between gap-2">
+            <h2 id="hospital-results" className="text-[17px] font-bold tracking-[-0.02em] text-foreground">주변 동물병원</h2>
+            {hospitalState==='ready' ? <span className="text-[12px] text-muted-foreground">{hospitals.length}곳 · {coords?'가까운 순':'이름 순'}</span> : null}
+          </div>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
+            {coords?'현재 위치 반경 약 15km, 거리 표시는 대략적인 직선 거리예요.':'입력한 지역의 등록 병원을 표시해요.'}
+            {selected.id!=='vet'?' 상호명에 해당 키워드가 있는 후보만 보여요. 해당 진료와 운영시간은 병원에 직접 확인해 주세요.':''}
+          </p>
+          {hospitalState==='loading' ? <p role="status" className="mt-3 text-[13px] text-muted-foreground">병원 정보를 불러오고 있어요.</p> : hospitalState==='error' ? (
+            <div className="mt-3 rounded-[18px] border border-line bg-card p-4 text-[13px] text-muted-foreground">
+              병원 정보를 불러오지 못했어요. 아래 지도 검색을 이용할 수 있어요.
+              <Button size="sm" variant="outline" className="mt-2" onClick={()=>setHospitalRetry(n=>n+1)}>다시 시도</Button>
+            </div>
+          ) : hospitals.length===0 ? (
+            <p className="mt-3 rounded-[18px] border border-dashed border-line p-4 text-[13px] text-muted-foreground">
+              등록 정보에서 해당 조건의 병원을 찾지 못했어요. 아래 지도로 추가 검색해 주세요.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {hospitals.slice(0,showCount).map(hospital=>(
+                <li key={hospital.name+hospital.address} className="rounded-[20px] border border-line bg-card p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="min-w-0 text-[15px] font-bold text-foreground">{hospital.name}</h3>
+                    {hospital.distance!==null?<span className="shrink-0 rounded-full bg-sage-soft px-2 py-1 text-[12px] font-semibold text-primary">약 {Math.max(0.1,hospital.distance).toFixed(1)}km</span>:null}
+                  </div>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{hospital.address}</p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {hospital.phone ? (/^0\d{8,10}$/.test(hospital.phone.replace(/\D/g,'')) ? (
+                      <a className="pressable inline-flex min-h-10 items-center rounded-full border border-line px-3 text-[12px] font-semibold text-primary" href={`tel:${hospital.phone.replace(/\D/g,'')}`}>전화 {hospital.phone}</a>
+                    ) : <span className="inline-flex min-h-10 items-center text-[12px] text-muted-foreground">전화번호 {hospital.phone}</span>) : null}
+                    <a className="pressable inline-flex min-h-10 items-center rounded-full border border-line px-3 text-[12px] font-semibold text-primary" href={`https://map.naver.com/p/search/${encodeURIComponent(hospital.name+' '+hospital.address)}`} target="_blank" rel="noreferrer noopener">지도에서 보기 <ExternalLink className="ml-1 h-3 w-3" aria-hidden="true"/></a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {hospitals.length>showCount && hospitalState==='ready' ? <Button variant="outline" className="mt-3 w-full" onClick={()=>setShowCount(n=>n+10)}>병원 더 보기</Button>:null}
+          <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">출처: 행정안전부 지방행정인허가데이터 · {HOSPITAL_DATA_DATE} 갱신본. 영업 등록 상태이며 현재 진료 가능 여부는 보장하지 않아요.</p>
+        </section>
+      ) : null}
 
       <div className="mt-5 rounded-[22px] bg-sage-soft px-4 py-4">
         <p className="text-[13px] font-semibold text-primary">검색어</p>
