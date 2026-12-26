@@ -99,7 +99,7 @@ const key = (offset = 0) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/S
 const iso = (offset = 0) => new Date(Date.now() + offset * 864e5).toISOString()
 const pet = (id, name, extra = {}) => ({ id, name, breed: '말티즈', gender: 'female', birthDate: '2020-05-05', weightKg: 4.2, size: 'small', neutered: 'yes', photo: { kind: 'character', color: 'sage' }, createdAt: iso(-20), updatedAt: iso(-20), ...extra })
 const LEGACY = {
-  version: 1, onboardedAt: iso(-20), heroPhoto: small, caregiverName: '예은',
+  version: 1, onboardedAt: iso(-20), heroPhoto: small, caregiverName: '예은', caregiverPhoto: null,
   pets: [pet('pet_a', '보리', { photo: { kind: 'image', dataUrl: small } }), pet('pet_b', '콩이')], activePetId: 'pet_a',
   brushSessions: Array.from({ length: 8 }, (_, i) => ({ id: `b${i}`, petId: 'pet_a', date: key(-i - 1), time: '20:00', startedAt: iso(-i - 1), completedAt: iso(-i - 1), durationSec: 120, manual: false })),
   records: [
@@ -485,7 +485,22 @@ await section('미소 촬영·비교·저장', async () => {
 })
 await section('설정·백업', async () => {
   const { page, context } = await open({ seed: LEGACY })
-  await nav(page, '우리집'); await page.getByRole('button', { name: '닉네임 변경' }).tap()
+  await nav(page, '우리집')
+  await page.getByRole('button', { name: '보호자 사진 변경' }).tap()
+  await page.getByLabel('보호자 앨범에서 사진 선택').setInputFiles(file('guardian.jpg', clay))
+  await page.getByAltText('보호자 사진 미리보기').waitFor()
+  await sheet(page).getByRole('button', { name: '취소' }).tap()
+  check('보호자 사진 취소 시 저장 안 됨', (await readDb(page)).caregiverPhoto === null)
+  await page.getByRole('button', { name: '보호자 사진 변경' }).tap()
+  await page.getByLabel('보호자 앨범에서 사진 선택').setInputFiles(file('guardian.jpg', clay))
+  await page.getByAltText('보호자 사진 미리보기').waitFor()
+  await sheet(page).getByRole('button', { name: '저장', exact: true }).tap()
+  await page.getByAltText('보호자 프로필 사진').waitFor()
+  const guardian = await dbUntil(page, (d) => Boolean(d.caregiverPhoto))
+  check('보호자 사진 저장 및 반려견 사진과 독립', guardian.caregiverPhoto && guardian.pets[0].photo.dataUrl === LEGACY.pets[0].photo.dataUrl)
+  await page.reload(); await page.getByAltText('보호자 프로필 사진').waitFor()
+  check('재시작 후 보호자 사진 유지', (await page.getByAltText('보호자 프로필 사진').getAttribute('src')) === guardian.caregiverPhoto)
+  await page.getByRole('button', { name: '닉네임 변경' }).tap()
   await sheet(page).getByLabel('보호자 닉네임').last().fill('보리 엄마'); await sheet(page).getByRole('button', { name: '저장' }).tap()
   await page.getByRole('link', { name: '설정', exact: true }).tap(); await at(page, '/settings')
   await page.getByLabel('기본 양치 시간').fill('07:15')
@@ -508,6 +523,7 @@ await section('설정·백업', async () => {
   await sheet(page).getByRole('button', { name: '가져오기' }).tap()
   const back = await dbUntil(page, (d) => d.pets.length === 2)
   check('백업 → 삭제 → 복원 왕복 후 동일', same(back, s), diff(back, s))
+  check('보호자 사진도 백업·복원됨', back.caregiverPhoto === guardian.caregiverPhoto && envelope.state.appOnly.caregiverPhoto === guardian.caregiverPhoto)
   await page.getByRole('button', { name: '개인정보처리방침' }).tap()
   const policy = await sheet(page).innerText()
   check('처리방침에 운영자·문의 이메일 표시', policy.includes('LY STUDIO') && policy.includes('yy24030839@gmail.com'))

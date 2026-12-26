@@ -154,60 +154,28 @@ export function HealthClient() {
         </p>
       ) : null}
 
-      {filter === 'oral' ? (
+      {filter === 'oral' || categoryGuide ? (
         <Link
-          href="/health/program"
-          data-health-card="oral"
+          href={filter === 'oral' ? '/health/program' : `/health/${categoryGuide!.slug}`}
+          data-health-card={filter === 'oral' ? 'oral' : categoryGuide!.category}
           className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
         >
           <span className="flex items-center justify-between gap-3">
             <span className="text-[13px] font-semibold text-primary-foreground/90">
-              양치 적응 프로그램
-            </span>
-            <span className="rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
-              {doneCount}/{PROGRAM_STEPS.length} 단계
-            </span>
-          </span>
-          <span className="mt-3 block text-[19px] font-bold leading-snug tracking-[-0.025em]">
-            {nextStep ? nextStep.title : '다섯 단계를 모두 마쳤어요'}
-          </span>
-          <span className="mt-1 block text-[13px] leading-relaxed text-primary-foreground/90">
-            {nextStep ? nextStep.subtitle : '이제 매일의 양치를 이어가요.'}
-          </span>
-          <span className="mt-4 flex items-center gap-1.5" aria-hidden="true">
-            {PROGRAM_STEPS.map((step) => (
-              <span
-                key={step.id}
-                className={cn(
-                  'h-1.5 flex-1 rounded-full transition-colors',
-                  doneIds.includes(step.id) ? 'bg-accent' : 'bg-white/20',
-                )}
-              />
-            ))}
-          </span>
-        </Link>
-      ) : categoryGuide ? (
-        <Link
-          href={`/health/${categoryGuide.slug}`}
-          data-health-card={categoryGuide.category}
-          className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
-        >
-          <span className="flex items-center justify-between gap-3">
-            <span className="text-[13px] font-semibold text-primary-foreground/90">
-              {getCategory(categoryGuide.category).label} 가이드
+              {filter === 'oral' ? '양치 적응 프로그램' : `${getCategory(categoryGuide!.category).label} 가이드`}
             </span>
             <span className="shrink-0 rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
-              {categoryGuide.readMinutes}분 읽기
+              {filter === 'oral' ? `${doneCount}/${PROGRAM_STEPS.length} 단계` : `${categoryGuide!.readMinutes}분 읽기`}
             </span>
           </span>
           <span className="mt-3 block text-pretty text-[19px] font-bold leading-snug tracking-[-0.025em]">
-            {categoryGuide.title}
+            {filter === 'oral' ? (nextStep?.title ?? '다섯 단계를 모두 마쳤어요') : categoryGuide!.title}
           </span>
           <span className="mt-1 block text-pretty text-[13px] leading-relaxed text-primary-foreground/90">
-            {categoryGuide.dek}
+            {filter === 'oral' ? (nextStep?.subtitle ?? '이제 매일의 양치를 이어가요.') : categoryGuide!.dek}
           </span>
           <span className="mt-4 flex items-center justify-end gap-1.5 text-[12px] font-semibold text-primary-foreground">
-            가이드 읽기 <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {filter === 'oral' ? '프로그램 보기' : '가이드 읽기'} <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </span>
         </Link>
       ) : null}

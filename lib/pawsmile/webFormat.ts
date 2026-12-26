@@ -115,7 +115,7 @@ export function toWebState(data: AppData): Obj {
       brushingTime: data.settings.brushTime,
     },
     appOnly: {
-      onboardedAt: data.onboardedAt, heroPhoto: data.heroPhoto, noGuardian: !data.caregiverName,
+      onboardedAt: data.onboardedAt, heroPhoto: data.heroPhoto, caregiverPhoto: data.caregiverPhoto, noGuardian: !data.caregiverName,
       records: appRecords,
       brushSessions: data.brushSessions.filter((item) => item.petId === null),
       smilePhotos: data.smilePhotos.filter((item) => item.petId === null),
@@ -236,6 +236,7 @@ export function fromWebState(state: Obj): Obj {
     version: 1,
     onboardedAt: str(only.onboardedAt) || new Date().toISOString(),
     heroPhoto: only.heroPhoto ?? null,
+    caregiverPhoto: only.caregiverPhoto ?? null,
     caregiverName: only.noGuardian === true && guardian === DEFAULT_GUARDIAN ? '' : guardian === DEFAULT_GUARDIAN ? '' : guardian,
     pets,
     activePetId: state.activePetId ?? null,

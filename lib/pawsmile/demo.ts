@@ -18,6 +18,7 @@ export function createDemoData(): AppData {
     onboardedAt: iso(80, '09:00'),
     heroPhoto: null,
     caregiverName: '',
+    caregiverPhoto: null,
     pets: [{
       id: petId, name: '보리(예시)', breed: '말티즈', gender: 'male', birthDate: day(1700), weightKg: 4.2, size: 'small', neutered: 'yes',
       photo: { kind: 'character', color: 'oat' }, createdAt: iso(80, '09:00'), updatedAt: iso(80, '09:00'),

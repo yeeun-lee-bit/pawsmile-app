@@ -82,6 +82,7 @@ export interface AppData {
   onboardedAt: string | null
   heroPhoto: string | null
   caregiverName: string
+  caregiverPhoto: string | null
   pets: Pet[]
   activePetId: string | null
   brushSessions: BrushSession[]

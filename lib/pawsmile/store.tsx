@@ -52,6 +52,7 @@ interface PawsmileContextValue {
   completeOnboarding: (photo: string | null) => void
   setHeroPhoto: (photo: string | null) => void
   setCaregiverName: (name: string) => void
+  setCaregiverPhoto: (photo: string | null) => void
   addPet: (input: PetInput) => Pet
   updatePet: (id: string, input: PetInput) => void
   deletePet: (id: string) => void
@@ -158,6 +159,10 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
   const setCaregiverName = useCallback((name: string) => {
     const trimmed = name.trim().slice(0, 24)
     setData((current) => ({ ...current, caregiverName: trimmed }))
+  }, [setData])
+
+  const setCaregiverPhoto = useCallback((photo: string | null) => {
+    setData((current) => ({ ...current, caregiverPhoto: photo }))
   }, [setData])
 
   const addPet = useCallback((input: PetInput): Pet => {
@@ -409,6 +414,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
       setHeroPhoto,
       setCaregiverName,
+      setCaregiverPhoto,
       addPet,
       updatePet,
       deletePet,
@@ -440,6 +446,7 @@ export function PawsmileProvider({ children }: { children: ReactNode }) {
       completeOnboarding,
       setHeroPhoto,
       setCaregiverName,
+      setCaregiverPhoto,
       addPet,
       updatePet,
       deletePet,

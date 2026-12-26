@@ -3,18 +3,21 @@
 import Link from 'next/link'
 import {
   Award,
+  Camera,
+  ImagePlus,
   ChevronRight,
   FileText,
   PawPrint,
   Plus,
   Settings,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { PetAvatar } from '@/components/pawsmile/DogAvatar'
 import { Button, ButtonLink } from '@/components/pawsmile/Button'
 import { LegalSheets, type LegalKey } from '@/components/pawsmile/LegalSheets'
 import { Sheet } from '@/components/pawsmile/Sheet'
 import { ToothIcon } from '@/components/pawsmile/Brand'
+import { compressImageFile } from '@/lib/pawsmile/image'
 import { ageLabel } from '@/lib/pawsmile/date'
 import { caregiverTitle, josa } from '@/lib/pawsmile/korean'
 import { DOG_SIZE_LABELS } from '@/lib/pawsmile/labels'
@@ -23,9 +26,14 @@ import { usePawsmile } from '@/lib/pawsmile/store'
 import { cn } from '@/lib/utils'
 
 export function OurHomeClient() {
-  const { data, activePet, activePetId, setActivePet, setCaregiverName, notify } = usePawsmile()
+  const { data, activePet, activePetId, setActivePet, setCaregiverName, setCaregiverPhoto, notify } = usePawsmile()
   const [nameOpen, setNameOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const [photoDraft, setPhotoDraft] = useState<string | null>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const albumRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
   const [legal, setLegal] = useState<LegalKey>(null)
 
   const stats = getFamilyStats(data)
@@ -51,6 +59,32 @@ export function OurHomeClient() {
     setCaregiverName(nameDraft)
     setNameOpen(false)
     notify(nameDraft.trim() ? '보호자 닉네임을 저장했어요.' : '보호자 닉네임을 비웠어요.')
+  }
+
+  const openPhotoSheet = () => {
+    setPhotoDraft(data.caregiverPhoto)
+    setPhotoOpen(true)
+  }
+
+  const handlePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    setPhotoBusy(true)
+    try {
+      setPhotoDraft(await compressImageFile(file, { maxSize: 800, quality: 0.82 }))
+    } catch {
+      notify('사진을 불러오지 못했어요. 다른 사진을 선택해 주세요.')
+    } finally {
+      setPhotoBusy(false)
+      input.value = ''
+    }
+  }
+
+  const savePhoto = () => {
+    setCaregiverPhoto(photoDraft)
+    setPhotoOpen(false)
+    notify(photoDraft ? '보호자 사진을 저장했어요.' : '기본 프로필로 변경했어요.')
   }
 
   return (
@@ -88,7 +122,17 @@ export function OurHomeClient() {
           </button>
         </div>
         <div className="mt-2.5 flex items-center gap-3.5">
-          <PetAvatar key={activePetId ?? 'none'} pet={activePet} size="lg" decorative className="screen-fade ring-2 ring-white/25" />
+          <button type="button" aria-label="보호자 사진 변경" onClick={openPhotoSheet}
+            className="pressable relative h-20 w-20 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+            {data.caregiverPhoto ? (
+              <img src={data.caregiverPhoto} alt="보호자 프로필 사진" className="h-full w-full rounded-full object-cover ring-2 ring-white/25" />
+            ) : (
+              <PetAvatar key={activePetId ?? 'none'} pet={activePet} size="lg" decorative className="screen-fade ring-2 ring-white/25" />
+            )}
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-primary bg-card text-primary">
+              <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </button>
           <div className="min-w-0 flex-1">
             <p className="break-words font-serif text-[23px] leading-[1.35] tracking-[-0.03em]">
               {caregiverTitle(caregiver)}
@@ -376,6 +420,39 @@ export function OurHomeClient() {
           maxLength={24}
           className="h-14 w-full rounded-[16px] border border-line bg-card px-4 text-[16px] text-foreground placeholder:text-muted-foreground/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
         />
+      </Sheet>
+
+      <Sheet
+        open={photoOpen}
+        onClose={() => { if (!photoBusy) setPhotoOpen(false) }}
+        title="보호자 사진 변경"
+        description="원하는 사진을 선택해 주세요. 사진은 이 기기에만 저장돼요."
+        footer={
+          <div className="flex gap-2.5">
+            <Button variant="outline" className="flex-1" disabled={photoBusy} onClick={() => setPhotoOpen(false)}>취소</Button>
+            <Button className="flex-1" disabled={photoBusy} onClick={savePhoto}>저장</Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col items-center gap-4">
+          {photoDraft ? (
+            <img src={photoDraft} alt="보호자 사진 미리보기" className="h-28 w-28 rounded-full object-cover ring-1 ring-line" />
+          ) : (
+            <PetAvatar pet={activePet} size="lg" decorative />
+          )}
+          <div className="grid w-full grid-cols-2 gap-2">
+            <Button variant="outline" disabled={photoBusy} onClick={() => cameraRef.current?.click()}>
+              <Camera className="h-4 w-4" aria-hidden="true" /> 사진 촬영
+            </Button>
+            <Button variant="outline" disabled={photoBusy} onClick={() => albumRef.current?.click()}>
+              <ImagePlus className="h-4 w-4" aria-hidden="true" /> 앨범에서 선택
+            </Button>
+          </div>
+          <input ref={cameraRef} type="file" accept="image/*" capture="user" aria-label="보호자 사진 촬영" className="hidden" onChange={handlePhoto} />
+          <input ref={albumRef} type="file" accept="image/*" aria-label="보호자 앨범에서 사진 선택" className="hidden" onChange={handlePhoto} />
+          {photoDraft ? <Button variant="ghost" size="sm" disabled={photoBusy} onClick={() => setPhotoDraft(null)}>기본 프로필 사용</Button> : null}
+          {photoBusy ? <p role="status" className="text-[13px] text-muted-foreground">사진을 준비하고 있어요.</p> : null}
+        </div>
       </Sheet>
 
       <LegalSheets which={legal} onClose={() => setLegal(null)} />
