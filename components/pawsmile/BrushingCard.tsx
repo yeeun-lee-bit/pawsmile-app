@@ -1,16 +1,20 @@
 'use client'
 
-import { ArrowRight, Check, Clock, Timer } from 'lucide-react'
-import { formatTimeLabel, todayKey } from '@/lib/pawsmile/date'
+import { ArrowRight, Check, Clock, Pencil, Timer } from 'lucide-react'
+import { useState } from 'react'
+import { formatTimeLabel, isValidTimeKey, todayKey } from '@/lib/pawsmile/date'
 import { sessionsFor } from '@/lib/pawsmile/selectors'
 import { playChime } from '@/lib/pawsmile/sound'
 import { josa } from '@/lib/pawsmile/korean'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { ToothIcon } from './Brand'
-import { ButtonLink } from './Button'
+import { Button, ButtonLink } from './Button'
+import { Sheet } from './Sheet'
 
 export function BrushingCard() {
-  const { data, activePetId, activePet, addBrushSession, notify } = usePawsmile()
+  const { data, activePetId, activePet, addBrushSession, notify, updateSettings } = usePawsmile()
+  const [timeOpen, setTimeOpen] = useState(false)
+  const [draftTime, setDraftTime] = useState(data.settings.brushTime)
   const today = todayKey()
   const sessions = sessionsFor(data, activePetId)
     .filter((session) => session.date === today)
@@ -29,6 +33,7 @@ export function BrushingCard() {
   }
 
   return (
+    <>
     <section
       aria-labelledby="today-brush-heading"
       className="relative mt-6 overflow-hidden rounded-[26px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_20px_44px_-24px_rgba(54,92,72,0.75)]"
@@ -42,10 +47,16 @@ export function BrushingCard() {
           </span>
           오늘의 양치
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2.5 py-1 text-[12px] font-medium text-primary-foreground/90">
+        <button
+          type="button"
+          aria-label="양치 시간 변경"
+          onClick={() => { setDraftTime(data.settings.brushTime); setTimeOpen(true) }}
+          className="pressable inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-medium text-primary-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           {formatTimeLabel(data.settings.brushTime)}
-        </span>
+          <Pencil className="h-3 w-3" aria-hidden="true" />
+        </button>
       </div>
 
       <div className="relative mt-4">
@@ -101,5 +112,24 @@ export function BrushingCard() {
         </button>
       ) : null}
     </section>
+    <Sheet open={timeOpen} onClose={() => setTimeOpen(false)} title="양치 시간 변경"
+      description="매일 양치할 시간을 설정해요."
+      footer={
+        <div className="flex gap-2.5">
+          <Button variant="outline" className="flex-1" onClick={() => setTimeOpen(false)}>취소</Button>
+          <Button className="flex-1" disabled={!isValidTimeKey(draftTime)} onClick={() => {
+            if (!isValidTimeKey(draftTime)) return
+            updateSettings({ brushTime: draftTime })
+            setTimeOpen(false)
+            notify('양치 시간을 변경했어요.')
+          }}>저장</Button>
+        </div>
+      }
+    >
+      <label htmlFor="home-brush-time" className="block text-[13px] font-semibold text-foreground">기본 양치 시간</label>
+      <input id="home-brush-time" type="time" value={draftTime} onChange={(event) => setDraftTime(event.target.value)}
+        className="mt-2 min-h-12 w-full rounded-[14px] border border-line bg-background px-3 text-[17px] font-semibold text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15" />
+    </Sheet>
+    </>
   )
 }

@@ -25,6 +25,33 @@ export default function HomePage() {
         : null
   const character = activePet?.photo?.kind === 'character' ? activePet.photo : null
 
+  const heroContent = (
+            <div className="aspect-[3/2] w-full">
+              {customPhoto ? (
+                <img
+                  src={customPhoto}
+                  alt={`${petName ?? '우리 아이'}의 사진`}
+                  className="h-full w-full object-cover object-[center_22%]"
+                />
+              ) : character ? (
+                <div className="flex h-full w-full items-center justify-center bg-[#F5EDE2]">
+                  <DogAvatar
+                    color={character.color}
+                    className="aspect-square h-[88%] shadow-[0_24px_50px_-24px_rgba(36,55,44,0.35)]"
+                    label={`${petName ?? '우리 아이'}의 강아지 캐릭터`}
+                  />
+                </div>
+              ) : (
+                <img
+                  src="/images/hero-dog.webp"
+                  alt="창가 옆 러그에 앉은 베들링턴 테리어의 AI 생성 사진"
+                  className="h-full w-full object-cover object-[center_18%]"
+                  fetchPriority="high"
+                />
+              )}
+            </div>
+  )
+
   return (
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
       <header className="flex items-center justify-between gap-3 py-2">
@@ -68,40 +95,19 @@ export default function HomePage() {
         </section>
 
         <section aria-label={petName ? `${petName}의 사진` : '우리 아이의 오늘'} className="mt-4">
-          <Link
-            href={activePetId ? `/pets/edit?id=${encodeURIComponent(activePetId)}` : '/pets/new'}
-            aria-label={activePetId ? `${petName ?? '우리 아이'} 사진과 이름 수정` : '우리 아이 사진 등록'}
-            className="pressable relative block overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60"
-          >
-            <div className="aspect-[3/2] w-full">
-              {customPhoto ? (
-                <img
-                  src={customPhoto}
-                  alt={`${petName ?? '우리 아이'}의 사진`}
-                  className="h-full w-full object-cover object-[center_22%]"
-                />
-              ) : character ? (
-                <div className="flex h-full w-full items-center justify-center bg-[#F5EDE2]">
-                  <DogAvatar
-                    color={character.color}
-                    className="aspect-square h-[88%] shadow-[0_24px_50px_-24px_rgba(36,55,44,0.35)]"
-                    label={`${petName ?? '우리 아이'}의 강아지 캐릭터`}
-                  />
-                </div>
-              ) : (
-                <img
-                  src="/images/hero-dog.webp"
-                  alt="창가 옆 러그에 앉은 베들링턴 테리어의 AI 생성 사진"
-                  className="h-full w-full object-cover object-[center_18%]"
-                  fetchPriority="high"
-                />
-              )}
-            </div>
-            <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-card px-3 py-2 text-[12px] font-semibold text-primary">
-              <Camera className="h-4 w-4" aria-hidden="true" />
-              {activePetId ? '사진 수정' : '사진 등록'}
-            </span>
-          </Link>
+          {activePetId ? (
+            <Link href={`/pets/edit?id=${encodeURIComponent(activePetId)}`}
+              aria-label={`${petName ?? '우리 아이'} 사진과 이름 수정`}
+              className="pressable relative block overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">
+              {heroContent}
+              <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-card px-3 py-2 text-[12px] font-semibold text-primary">
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                사진 수정
+              </span>
+            </Link>
+          ) : (
+            <div className="relative block overflow-hidden rounded-t-[50%] rounded-b-[26px] bg-oat-soft ring-1 ring-line/60">{heroContent}</div>
+          )}
 
           {activePet ? (
             <Link
@@ -127,7 +133,7 @@ export default function HomePage() {
                 <span className="truncate">
                   {data.heroPhoto
                     ? '사진 속 아이의 이름을 알려주세요'
-                    : '우리 아이를 등록하고 사진을 올려보세요'}
+                    : '우리 아이를 등록해 주세요'}
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden="true" />

@@ -121,7 +121,7 @@ function ChoiceRow<T extends string>({
 
 export function PetForm({ pet }: { pet?: Pet }) {
   const router = useRouter()
-  const { data, addPet, updatePet, deletePet, setHeroPhoto, notify } = usePawsmile()
+  const { data, addPet, updatePet, deletePet, notify } = usePawsmile()
   const editing = Boolean(pet)
   // 첫 아이를 등록할 때만 처음 실행 때 고른 사진을 이어받는다. 둘째부터는 다른 아이의 사진이 섞이지 않게 비워 둔다.
   const first = !pet && data.pets.length === 0
@@ -154,7 +154,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
     try {
       const dataUrl = await compressImageFile(file, { maxSize: 1200, quality: 0.82 })
       setPhoto({ kind: 'image', dataUrl })
-      if (first) setHeroPhoto(dataUrl) // 등록을 마치기 전에 다른 화면에 다녀와도 남아 있게 한다
+      // 등록(저장) 버튼을 누르기 전까지는 사진을 폼의 임시 상태에만 둔다.
       setPhotoSheet(false)
       notify('사진을 준비했어요.')
     } catch {
@@ -167,6 +167,11 @@ export function PetForm({ pet }: { pet?: Pet }) {
 
   const chooseCharacter = (color: CharacterColor) => {
     setPhoto({ kind: 'character', color })
+    setPhotoSheet(false)
+  }
+
+  const clearPhoto = () => {
+    setPhoto(null)
     setPhotoSheet(false)
   }
 
@@ -214,6 +219,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
           <button
             type="button"
             onClick={() => setPhotoSheet(true)}
+            disabled={busy}
             aria-label="사진 선택"
             className="pressable absolute -bottom-0.5 -right-0.5 flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-[0_10px_20px_-10px_rgba(54,92,72,0.8)]"
           >
@@ -235,6 +241,7 @@ export function PetForm({ pet }: { pet?: Pet }) {
                 aria-pressed={selected}
                 aria-label={`${item.label} 캐릭터`}
                 onClick={() => chooseCharacter(item.id)}
+                disabled={busy}
                 className={cn(
                   'pressable h-11 w-11 overflow-hidden rounded-full border-2 transition-all',
                   selected ? 'border-primary scale-105' : 'border-transparent opacity-80',
@@ -245,12 +252,25 @@ export function PetForm({ pet }: { pet?: Pet }) {
             )
           })}
         </div>
+        <button
+          type="button"
+          aria-pressed={photo === null}
+          disabled={busy}
+          onClick={clearPhoto}
+          className={cn(
+            'pressable mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition-colors disabled:opacity-50',
+            photo === null ? 'border-primary bg-sage-soft text-primary' : 'border-line bg-card text-muted-foreground',
+          )}
+        >
+          <PawPrint className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {editing ? '사진·캐릭터 사용 안 함' : '사진·캐릭터 없이 등록'}
+        </button>
         <p className="mt-2.5 text-center text-[12px] leading-relaxed text-muted-foreground">
           {photoPreview
             ? '사진은 이 기기에만 저장돼요.'
             : character
               ? `${characterLabel(character)} 캐릭터로 표시돼요.`
-              : '사진을 올리거나 캐릭터를 고를 수 있어요.'}
+              : '아무것도 선택하지 않아도 기본 발바닥 아이콘으로 표시돼요.'}
         </p>
       </div>
 
@@ -388,20 +408,15 @@ export function PetForm({ pet }: { pet?: Pet }) {
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
           </button>
-          {photoPreview ? (
-            <Button
-              variant="ghost"
-              className="w-full text-muted-foreground"
-              onClick={() => {
-                setPhoto(null)
-                if (first) setHeroPhoto(null)
-                setPhotoSheet(false)
-                notify('사진을 지웠어요.')
-              }}
-            >
-              사진 지우기
-            </Button>
-          ) : null}
+          <Button
+            variant="outline"
+            className="w-full"
+            disabled={busy}
+            onClick={clearPhoto}
+          >
+            <PawPrint className="h-4 w-4" aria-hidden="true" />
+            사진 없이 계속
+          </Button>
         </div>
 
         {busy ? (
