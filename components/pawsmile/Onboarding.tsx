@@ -54,7 +54,7 @@ export function Onboarding() {
           <div className="aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[32px] bg-oat-soft ring-1 ring-line/70">
             <img
               src="/images/welcome-dog.webp"
-              alt="수건과 칫솔이 놓인 욕실에 앉아 바라보는 강아지 그림"
+              alt="수건과 칫솔이 놓인 욕실의 골든 리트리버 AI 생성 사진"
               className="h-full w-full object-cover"
               fetchPriority="high"
             />

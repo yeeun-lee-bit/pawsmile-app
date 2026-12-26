@@ -91,7 +91,7 @@ export default function HomePage() {
               ) : (
                 <img
                   src="/images/hero-dog.webp"
-                  alt="창가 옆 러그에 앉아 환하게 웃는 강아지 그림"
+                  alt="창가 옆 러그에 앉은 베들링턴 테리어의 AI 생성 사진"
                   className="h-full w-full object-cover object-[center_18%]"
                   fetchPriority="high"
                 />
