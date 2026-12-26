@@ -520,15 +520,24 @@ await section('건강 화면', async () => {
   const { page, context } = await open({ seed: LEGACY, permissions: ['geolocation', 'clipboard-read', 'clipboard-write'], geolocation: { latitude: 37.38, longitude: 126.8 } })
   await page.evaluate(() => { window.__alive = true })
   await nav(page, '건강'); await at(page, '/health')
+  const more = page.getByRole('button', { name: /건강 글 더 보기/ })
+  check('전체 건강 글은 처음에 5편만 표시', await page.locator('section[aria-labelledby=articles-heading] li').count() === 5)
+  await more.tap()
   const links = await page.locator('main a[href^="/health/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')).filter((h) => !h.includes('program')))
   let opened = 0
   for (const href of links) {
     await page.locator(`main a[href="${href}"]`).first().tap(); await at(page, href)
     await page.getByText('진단이나 치료를 대신하지 않아요').waitFor(); opened += 1
     await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')
+    if (await more.count()) await more.tap()
     await page.locator(`main a[href="${href}"]`).first().waitFor()
   }
   check('건강 글 전체 열기·뒤로 가기', opened === links.length && opened >= 15, `${opened}편`)
+  await page.getByRole('button', { name: '글 접기' }).tap()
+  check('건강 글 접기', await page.locator('section[aria-labelledby=articles-heading] li').count() === 5)
+  await nav(page, '촬영'); await at(page, '/check')
+  check('촬영에는 건강 글 중복 없음', await page.locator('main a[href^="/health/"]').count() === 0)
+  await nav(page, '건강'); await at(page, '/health')
   await page.getByRole('button', { name: '구강', exact: true }).tap(); await page.getByRole('link', { name: /양치 적응 프로그램/ }).tap(); await page.getByRole('checkbox').nth(2).tap()
   check('적응 프로그램 단계 저장', (await dbUntil(page, (s) => s.programProgress.pet_a.length === 3)).programProgress.pet_a.join() === 'p1,p2,p3')
   await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')

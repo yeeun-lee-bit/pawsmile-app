@@ -59,6 +59,7 @@ function ArticleRow({
 export function HealthClient() {
   const { data, activePetKey } = usePawsmile()
   const [filter, setFilter] = useState<Filter>('all')
+  const [showAll, setShowAll] = useState(false)
 
   const doneIds = getProgramStepsDone(data, activePetKey)
   const doneCount = PROGRAM_STEPS.filter((step) => doneIds.includes(step.id)).length
@@ -90,7 +91,7 @@ export function HealthClient() {
         <button
           type="button"
           aria-pressed={filter === 'all'}
-          onClick={() => setFilter('all')}
+          onClick={() => { setFilter('all'); setShowAll(false) }}
           className={cn(
             'pressable min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-colors',
             filter === 'all'
@@ -107,7 +108,7 @@ export function HealthClient() {
               key={category.id}
               type="button"
               aria-pressed={active}
-              onClick={() => setFilter(category.id)}
+              onClick={() => { setFilter(category.id); setShowAll(false) }}
               className={cn(
                 'pressable min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-colors',
                 active
@@ -224,7 +225,7 @@ export function HealthClient() {
           </p>
         ) : (
           <ul className="mt-1 divide-y divide-line/80">
-            {list.map((article) => (
+            {(filter === 'all' && !showAll ? list.slice(0, 5) : list).map((article) => (
               <ArticleRow
                 key={article.slug}
                 slug={article.slug}
@@ -237,6 +238,13 @@ export function HealthClient() {
             ))}
           </ul>
         )}
+        {filter === 'all' && list.length > 5 ? (
+          <button type="button" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}
+            className="pressable mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[16px] border border-line bg-card px-4 text-[13px] font-semibold text-primary">
+            {showAll ? '글 접기' : `건강 글 더 보기 (${list.length - 5}편)`}
+            <ChevronRight className={cn('h-4 w-4 transition-transform', showAll ? '-rotate-90' : 'rotate-90')} aria-hidden="true" />
+          </button>
+        ) : null}
       </section>
 
       <section aria-labelledby="tools-heading" className="mt-7">

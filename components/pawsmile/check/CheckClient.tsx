@@ -1,9 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import {
   Camera,
-  ChevronRight,
   Download,
   Image as ImageIcon,
   ImagePlus,
@@ -23,7 +21,6 @@ import {
   todayKey,
   weekdayKo,
 } from '@/lib/pawsmile/date'
-import { getCategory, getArticleBySlug } from '@/lib/pawsmile/articles'
 import { compressImageFile } from '@/lib/pawsmile/image'
 import { isNativeApp, saveNativeFile } from '@/lib/pawsmile/native'
 import { SMILE_ANGLE_LABELS } from '@/lib/pawsmile/labels'
@@ -38,13 +35,6 @@ import { PhotoCompare, anglesToCompare } from './PhotoCompare'
 import { PhotoDraftSheet, type DraftObservation, type PhotoDraft } from './PhotoDraftSheet'
 
 const ANGLE_ORDER: SmileAngle[] = ['front', 'left', 'right', 'gum']
-
-const OBSERVATION_SLUGS = [
-  'why-tartar-forms',
-  'why-bad-breath',
-  'healthy-vs-concerning-gums',
-  'signs-you-need-a-vet',
-]
 
 function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   return (
@@ -87,10 +77,6 @@ export function CheckClient() {
     }
     return Array.from(map, ([date, items]) => ({ date, items }))
   }, [photosDesc])
-
-  const observationArticles = OBSERVATION_SLUGS.map((slug) => getArticleBySlug(slug)).filter(
-    (article): article is NonNullable<typeof article> => Boolean(article),
-  )
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>, source: PhotoDraft['source']) => {
     const input = event.currentTarget
@@ -411,44 +397,6 @@ export function CheckClient() {
             ))}
           </div>
         )}
-      </section>
-
-      <section className="mt-8" aria-labelledby="observation-heading">
-        <SectionHeading
-          title="알아두면 좋은 관찰"
-          sub="사진과 함께 기억해 두면 좋은 이야기"
-        />
-        <div className="mt-3 space-y-2.5">
-          {observationArticles.map((article) => {
-            const category = getCategory(article.category)
-            return (
-              <Link
-                key={article.slug}
-                href={`/health/${article.slug}`}
-                className="pressable flex items-center gap-3 rounded-[20px] border border-line bg-card p-3"
-              >
-                <img
-                  src={article.image}
-                  alt=""
-                  className="h-[64px] w-[64px] shrink-0 rounded-[15px] object-cover"
-                  loading="lazy"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold text-primary/90">
-                    {category.label} · {article.readMinutes}분
-                  </span>
-                  <span className="mt-1 block text-pretty text-[14px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
-                    {article.title}
-                  </span>
-                </span>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-muted-foreground/70"
-                  aria-hidden="true"
-                />
-              </Link>
-            )
-          })}
-        </div>
       </section>
 
       {draft ? (
