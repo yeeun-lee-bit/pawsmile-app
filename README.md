@@ -2,12 +2,12 @@
 
 <img src="public/icon.svg" width="108" alt="PAWSMILE icon" />
 
-# PAWSMILE
+# PAWSMILE · 포우스마일
 
 **A little care today, more tomorrows together.**  
 매일의 양치, 더 오래 함께하는 시간.
 
-[앱 체험](https://pawsmile-app-test-three.vercel.app/) · [공식 웹사이트](https://pawsmile-web.pages.dev/) · [개인정보처리방침](https://pawsmile-web.pages.dev/app-privacy/) · [이용약관](https://pawsmile-web.pages.dev/app-terms/)
+[앱 체험](https://dentipet.vercel.app/) · [공식 웹사이트](https://pawsmile-web.pages.dev/) · [개인정보처리방침](https://pawsmile-web.pages.dev/app-privacy/) · [이용약관](https://pawsmile-web.pages.dev/app-terms/)
 
 </div>
 
