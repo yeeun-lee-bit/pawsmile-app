@@ -109,7 +109,7 @@ export function ReportClient() {
 
       <div className="mt-5">
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">진료 전에 꺼내보는</p>
-        <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.4] tracking-[-0.04em] text-foreground">
+        <h1 className="mt-1.5 text-balance font-sans font-semibold text-[27px] leading-[1.4] tracking-[-0.025em] text-foreground">
           수의사 선생님께 보여드리는
           <br />
           {petLabel}의 기록
@@ -175,7 +175,7 @@ export function ReportClient() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary/90">
                   PAWSMILE Health Report
                 </p>
-                <h2 className="mt-1.5 font-serif text-[25px] leading-[1.3] tracking-[-0.03em] text-foreground">
+                <h2 className="mt-1.5 font-sans font-semibold text-[25px] leading-[1.3] tracking-[-0.03em] text-foreground">
                   {petLabel}
                 </h2>
                 {petInfo ? (

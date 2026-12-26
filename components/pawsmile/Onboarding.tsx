@@ -69,7 +69,7 @@ export function Onboarding() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-primary/90">
             Small habits, healthy smiles
           </p>
-          <h1 className="mt-3 text-balance font-serif text-[29px] leading-[1.42] tracking-[-0.04em] text-foreground">
+          <h1 className="mt-3 text-balance font-sans font-semibold text-[29px] leading-[1.42] tracking-[-0.025em] text-foreground">
             우리 아이의 미소를,
             <br />
             오늘부터 기록해요.

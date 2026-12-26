@@ -68,7 +68,7 @@ export function LargeTitle({
   return (
     <div className={cn('flex items-end justify-between gap-3', className)}>
       <div className="min-w-0">
-        <h1 className="font-serif text-[28px] leading-[1.3] tracking-[-0.035em] text-foreground">
+        <h1 className="font-sans font-semibold text-[28px] leading-[1.3] tracking-[-0.025em] text-foreground">
           {children}
         </h1>
         {sub ? <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">{sub}</p> : null}

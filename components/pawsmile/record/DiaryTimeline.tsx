@@ -18,7 +18,7 @@ const TONE_DOT: Record<RecordTone, string> = {
 
 const TONE_ICON: Record<RecordTone, string> = {
   good: 'bg-sage-soft text-primary',
-  neutral: 'bg-oat-soft text-[#967048]',
+  neutral: 'bg-oat-soft text-clay',
   concern: 'bg-clay-soft text-clay',
 }
 

@@ -289,7 +289,7 @@ export default function BrushPage() {
       <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col items-center pt-3">
         <div className="text-center">
           <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-primary/90">{eyebrow}</p>
-          <h1 className="mt-2 text-balance font-serif text-[27px] leading-[1.35] tracking-[-0.035em] text-foreground">
+          <h1 className="mt-2 text-balance font-sans font-semibold text-[27px] leading-[1.35] tracking-[-0.025em] text-foreground">
             {heading}
           </h1>
           <p className="mx-auto mt-2 max-w-[300px] text-pretty text-[14px] leading-relaxed text-muted-foreground">
@@ -331,7 +331,7 @@ export default function BrushPage() {
               </>
             ) : (
               <>
-                <span className="tabular text-[58px] font-light leading-none tracking-[-0.04em] text-foreground">
+                <span className="tabular text-[58px] font-light leading-none tracking-[-0.025em] text-foreground">
                   {formatClock(remainingMs)}
                 </span>
                 <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sage-soft px-3 py-1.5 text-[12px] font-semibold text-primary">

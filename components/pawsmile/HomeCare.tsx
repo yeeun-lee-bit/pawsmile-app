@@ -25,7 +25,7 @@ export function HomeCare() {
     <section aria-labelledby="home-care-heading" className="mt-6 pb-4">
       <h2
         id="home-care-heading"
-        className="px-0.5 font-serif text-[22px] leading-[1.3] tracking-[-0.03em] text-foreground"
+        className="px-0.5 font-sans font-semibold text-[22px] leading-[1.3] tracking-[-0.03em] text-foreground"
       >
         오늘의 구강관리
       </h2>

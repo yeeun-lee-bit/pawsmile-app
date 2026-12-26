@@ -83,7 +83,7 @@ export function PhotoDraftSheet({
           role="status"
           className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-oat-soft px-3.5 py-3 text-[13px] leading-relaxed text-foreground"
         >
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#967048]" aria-hidden="true" />
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-clay" aria-hidden="true" />
           {PHOTO_ISSUE_TEXT[issue]}
         </p>
       ))}

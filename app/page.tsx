@@ -34,7 +34,7 @@ export default function HomePage() {
                   className="h-full w-full object-cover object-[center_22%]"
                 />
               ) : character ? (
-                <div className="flex h-full w-full items-center justify-center bg-[#F5EDE2]">
+                <div className="flex h-full w-full items-center justify-center bg-oat-soft">
                   <DogAvatar
                     color={character.color}
                     className="aspect-square h-[88%] shadow-[0_24px_50px_-24px_rgba(36,55,44,0.35)]"
@@ -86,7 +86,7 @@ export default function HomePage() {
           </p>
           <h1
             id="home-slogan"
-            className="mt-2 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.045em] text-foreground"
+            className="mt-2 text-balance font-sans font-semibold text-[27px] leading-[1.38] tracking-[-0.025em] text-foreground"
           >
             매일의 양치,
             <br />

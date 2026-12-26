@@ -1,4 +1,3 @@
-import '@fontsource/gowun-batang/400.css'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
@@ -45,7 +44,7 @@ export const viewport: Viewport = {
   userScalable: true,
   viewportFit: 'cover',
   colorScheme: 'light',
-  themeColor: '#fafaf7',
+  themeColor: '#f8f8f4',
 }
 
 export default function RootLayout({

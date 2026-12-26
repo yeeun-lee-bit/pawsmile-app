@@ -39,7 +39,8 @@
   --font-sans:
     var(--font-pretendard), 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  --font-serif: 'Gowun Batang', var(--font-pretendard), serif;
+  /* Legacy utility remains a sans-serif alias for consistency. */
+  --font-serif: var(--font-sans);
 
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
@@ -55,36 +56,36 @@
 
 :root {
   color-scheme: light;
-  --background: #fafaf7;
-  --foreground: #24372c;
+  --background: #f8f8f4;
+  --foreground: #26342d;
   --card: #ffffff;
-  --card-foreground: #24372c;
+  --card-foreground: #26342d;
   --popover: #ffffff;
-  --popover-foreground: #24372c;
-  --primary: #365c48;
+  --popover-foreground: #26342d;
+  --primary: #294a3e;
   --primary-foreground: #ffffff;
-  --secondary: #a8bfa5;
-  --secondary-foreground: #24372c;
-  --muted: #f2f1eb;
-  --muted-foreground: #5f6a62;
-  --accent: #e9cba5;
-  --accent-foreground: #24372c;
+  --secondary: #a5b5a5;
+  --secondary-foreground: #26342d;
+  --muted: #efefe9;
+  --muted-foreground: #59645e;
+  --accent: #d8c6aa;
+  --accent-foreground: #26342d;
   --destructive: #905841;
-  --border: #e7e5dc;
-  --input: #e2e0d6;
-  --ring: #365c48;
-  --canvas: #ece9e1;
-  --sage: #a8bfa5;
-  --sage-soft: #e9f0e6;
-  --oat: #e9cba5;
-  --oat-soft: #f5ede1;
-  --line: #e7e5dc;
+  --border: #e3e4dc;
+  --input: #d9ded5;
+  --ring: #294a3e;
+  --canvas: #eeeee8;
+  --sage: #a5b5a5;
+  --sage-soft: #e8ede6;
+  --oat: #d8c6aa;
+  --oat-soft: #f3eee5;
+  --line: #e3e4dc;
   --garden: #7d9b83;
-  --garden-deep: #5b7b65;
+  --garden-deep: #4c705c;
   --clay: #905841;
   --clay-soft: #f4e4da;
-  --tile-empty: #f3ece1;
-  --tile-tooth: #dccab5;
+  --tile-empty: #f0eee7;
+  --tile-tooth: #c9b99f;
   --radius: 1rem;
 }
 

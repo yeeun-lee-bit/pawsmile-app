@@ -144,7 +144,7 @@ export function NearbyClient() {
 
       <div className="mt-5">
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">지도에서 찾기</p>
-        <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
+        <h1 className="mt-1.5 text-balance font-sans font-semibold text-[27px] leading-[1.38] tracking-[-0.025em] text-foreground">
           가까운 동물병원을
           <br />
           찾아보세요

@@ -8,7 +8,7 @@ type Size = 'sm' | 'md' | 'lg' | 'icon'
 const VARIANT_CLASS: Record<Variant, string> = {
   primary:
     'bg-primary text-primary-foreground hover:brightness-95 active:brightness-90 shadow-[0_12px_26px_-14px_rgba(54,92,72,0.6)]',
-  secondary: 'bg-sage-soft text-primary hover:bg-[#dfe9db] active:bg-[#d6e3d2]',
+  secondary: 'bg-sage-soft text-primary hover:bg-sage/25 active:bg-sage/40',
   outline: 'border border-line bg-card text-foreground hover:bg-muted active:bg-muted',
   ghost: 'bg-transparent text-foreground hover:bg-muted active:bg-muted',
   oat: 'bg-accent text-accent-foreground hover:brightness-95 active:brightness-90',
