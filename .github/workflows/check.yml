@@ -1,0 +1,31 @@
+name: 서명 파일 검사 (임시)
+on: { push: { branches: ['check/**'] } }
+permissions: { actions: read, contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pawsmile-release-signed
+          run-id: 51906345203
+          github-token: ${{ github.token }}
+          path: rel
+      - run: |
+          set -e
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(find rel -name '*.apk'); AAB=$(find rel -name '*.aab')
+          ls -l $APK $AAB; sha256sum $APK $AAB
+          echo "== APK 인증서"; $B/apksigner verify --print-certs $APK
+          echo "== AAB 인증서"; keytool -printcert -jarfile $AAB | grep -E "Owner|SHA256:|until"
+          echo "== 정보"; $B/aapt2 dump badging $APK | grep -E "^package|minSdk|targetSdk|uses-permission|application-label:|debuggable" 
+          $B/aapt2 dump badging $APK | grep -q debuggable && echo "디버그 가능" || echo "디버그 꺼짐"
+          echo "== 16KB 정렬"; $B/zipalign -c -P 16 -v 4 $APK | tail -1; unzip -l $APK | grep -c '\.so$' || true
+          echo "== 번들 검사"; gh release download -R google/bundletool -p 'bundletool-all-*.jar' -O bt.jar
+          java -jar bt.jar validate --bundle=$AAB | head -5
+          java -jar bt.jar dump manifest --bundle=$AAB | grep -oE 'package="[^"]+"|versionCode="[^"]+"|versionName="[^"]+"|(min|target)SdkVersion="[^"]+"|debuggable="[^"]+"'
+          echo "== 새 코드 포함"; mkdir a b; unzip -q $APK 'assets/public/*' -d a; unzip -q $AAB 'base/assets/public/*' -d b
+          grep -rlq '전남광주통합특별시' a/assets/public/_next && echo "APK 지역 검색 수정 포함"
+          diff -r a/assets/public b/base/assets/public && echo "APK와 AAB의 앱 화면 파일 동일"
+        env: { GH_TOKEN: '${{ github.token }}' }
