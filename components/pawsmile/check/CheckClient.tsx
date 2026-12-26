@@ -172,7 +172,7 @@ export function CheckClient() {
           ) : (
             <img
               src="/images/smile-dog.webp"
-              alt="환하게 웃는 강아지 그림"
+              alt="환하게 웃는 푸들의 AI 생성 사진"
               className="h-full w-full object-cover"
               fetchPriority="high"
             />
