@@ -251,9 +251,6 @@ export function ConsultClient() {
         </p>
       </div>
 
-      <ButtonLink href="/check" variant="outline" size="md" className="mt-3 w-full">
-        상담 전에 미소 사진 남기기
-      </ButtonLink>
     </div>
   )
 }

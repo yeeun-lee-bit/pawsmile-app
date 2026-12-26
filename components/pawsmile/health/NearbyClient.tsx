@@ -1,7 +1,8 @@
 'use client'
 
 import { Crosshair, ExternalLink, MapPin } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Button } from '@/components/pawsmile/Button'
 import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { usePawsmile } from '@/lib/pawsmile/store'
@@ -30,6 +31,29 @@ interface Coords {
   lng: number
 }
 
+const NearbyLocation = registerPlugin<{ getCurrentPosition(): Promise<{ latitude: number; longitude: number }> }>('NearbyLocation')
+
+function getPosition(): Promise<{ latitude: number; longitude: number }> {
+  if (Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('NearbyLocation')) {
+    return NearbyLocation.getCurrentPosition()
+  }
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return Promise.reject({ code: 'UNAVAILABLE' })
+  }
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(({ coords }) => resolve(coords), reject,
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 120000 })
+  })
+}
+
+function locationError(error: unknown): string {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null
+  if (code === 1 || code === 'PERMISSION_DENIED') return '위치 권한이 꺼져 있어요. 기기 또는 브라우저 설정에서 이 앱의 위치 권한을 허용하거나 지역을 직접 입력해 주세요.'
+  if (code === 'LOCATION_DISABLED') return '기기의 위치 서비스가 꺼져 있어요. 위치를 켠 뒤 다시 시도하거나 지역을 입력해 주세요.'
+  if (code === 3 || code === 'TIMEOUT') return '위치 확인 시간이 초과됐어요. 위치 수신이 잘 되는 곳에서 다시 시도하거나 지역을 입력해 주세요.'
+  return '기기에서 위치 정보를 받을 수 없어요. 위치 서비스와 인터넷 연결을 확인하거나 지역을 직접 입력해 주세요.'
+}
+
 export function NearbyClient() {
   const { notify } = usePawsmile()
   const [region, setRegion] = useState('')
@@ -40,25 +64,50 @@ export function NearbyClient() {
   const trimmedRegion = region.trim()
   const hasLocation = Boolean(trimmedRegion || coords)
 
-  const useCurrentLocation = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      notify('이 기기에서는 위치를 사용할 수 없어요. 지역 이름을 직접 입력해 주세요.')
-      return
-    }
+  const [locationMessage, setLocationMessage] = useState('')
+  const requestId = useRef(0)
+  useEffect(() => () => { requestId.current += 1 }, [])
+
+  const useCurrentLocation = async () => {
+    const id = ++requestId.current
     setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        // 동네를 찾는 데는 약 1km 단위면 충분하므로, 지도에 넘기기 전에 소수 둘째 자리로 줄인다.
-        setCoords({ lat: Number(position.coords.latitude.toFixed(2)), lng: Number(position.coords.longitude.toFixed(2)) })
-        setLocating(false)
+    setLocationMessage('')
+    setCoords(null)
+    try {
+      const position = await getPosition()
+      if (id !== requestId.current) return
+      if (!Number.isFinite(position.latitude) || !Number.isFinite(position.longitude)) throw new Error('Invalid position')
+      // 행정구역은 기기에서만 계산하고 지도에 전달할 좌표만 약 1km 단위로 줄인다.
+      const rounded = { lat: Number(position.latitude.toFixed(2)), lng: Number(position.longitude.toFixed(2)) }
+      let district: string | null = null
+      try {
+        const { districtForCoords } = await import('@/lib/pawsmile/district')
+        district = districtForCoords(position.latitude, position.longitude)
+      } catch { /* 지역 파일을 읽지 못해도 좌표를 사용할 수 있다. */ }
+      if (id !== requestId.current) return
+      setCoords(rounded)
+      if (district) {
+        setRegion(district)
         notify('현재 위치를 확인했어요. 지도에서 검색어로 이어집니다.')
-      },
-      () => {
-        setLocating(false)
-        notify('위치를 확인하지 못했어요. 지역 이름을 직접 입력해 주세요.')
-      },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
-    )
+      } else {
+        setLocationMessage('위치는 확인했지만 국내 지역 이름을 찾지 못했어요. 지역 이름을 입력하면 두 지도에서 가까운 결과를 찾을 수 있어요.')
+        notify('현재 위치를 확인했어요. 지역 이름을 입력해 주세요.')
+      }
+    } catch (error) {
+      if (id !== requestId.current) return
+      setLocationMessage(locationError(error))
+      notify('위치를 확인하지 못했어요. 지역 이름을 직접 입력해 주세요.')
+    } finally {
+      if (id === requestId.current) setLocating(false)
+    }
+  }
+
+  const changeRegion = (value: string) => {
+    requestId.current += 1
+    setLocating(false)
+    setCoords(null)
+    setLocationMessage('')
+    setRegion(value.slice(0, 30))
   }
 
   const query = [trimmedRegion, selected.keyword].filter(Boolean).join(' ')
@@ -101,7 +150,7 @@ export function NearbyClient() {
             <input
               id="region-input"
               value={region}
-              onChange={(event) => setRegion(event.target.value.slice(0, 30))}
+              onChange={(event) => changeRegion(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                   event.currentTarget.blur()
@@ -123,15 +172,17 @@ export function NearbyClient() {
             ) : (
               <Crosshair className="h-4 w-4" aria-hidden="true" />
             )}
-            현 위치
+            {locating ? '확인 중' : '현 위치'}
           </Button>
         </div>
+        {locating ? <p role="status" className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">위치를 확인하고 있어요. 최대 20초 정도 걸릴 수 있어요.</p> : null}
+        {locationMessage ? <p role="alert" className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">{locationMessage}</p> : null}
         {coords ? (
           <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
             <span>현재 위치 주변으로 검색해요.</span>
             <button
               type="button"
-              onClick={() => setCoords(null)}
+              onClick={() => { setCoords(null); setLocationMessage('') }}
               className="min-h-9 shrink-0 font-semibold text-primary underline-offset-2 hover:underline"
             >
               지우기
