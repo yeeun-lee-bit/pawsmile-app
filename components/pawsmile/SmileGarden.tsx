@@ -155,7 +155,7 @@ export function SmileGarden() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/90">Smile Garden</p>
           <h2
             id="smile-garden-heading"
-            className="mt-1 font-serif text-[22px] leading-[1.3] tracking-[-0.03em] text-foreground"
+            className="mt-1 font-sans font-semibold text-[22px] leading-[1.3] tracking-[-0.03em] text-foreground"
           >
             스마일 가든
           </h2>
@@ -355,7 +355,7 @@ export function SmileGarden() {
               aria-label={`${badge.name} 배지, ${badge.earned ? '획득' : `${badge.threshold}일 연속 필요`}`}
             >
               <Award
-                className={cn('h-3.5 w-3.5', badge.earned ? 'text-[#a87a45]' : 'text-tile-tooth')}
+                className={cn('h-3.5 w-3.5', badge.earned ? 'text-clay' : 'text-tile-tooth')}
                 aria-hidden="true"
               />
               {badge.threshold}일

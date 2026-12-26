@@ -219,7 +219,7 @@ export function SettingsClient() {
       <PageHeader title="설정" backHref="/ourhome" />
 
       <div className="mt-5">
-        <h1 className="font-serif text-[26px] leading-[1.3] tracking-[-0.035em] text-foreground">
+        <h1 className="font-sans font-semibold text-[26px] leading-[1.3] tracking-[-0.025em] text-foreground">
           나에게 맞게 조정해요
         </h1>
         <p className="mt-2 text-pretty text-[14px] leading-relaxed text-muted-foreground">

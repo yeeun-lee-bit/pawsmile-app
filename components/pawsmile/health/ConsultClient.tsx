@@ -88,7 +88,7 @@ export function ConsultClient() {
 
       <div className="mt-5">
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">병원에 가기 전에</p>
-        <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
+        <h1 className="mt-1.5 text-balance font-sans font-semibold text-[27px] leading-[1.38] tracking-[-0.025em] text-foreground">
           겪고 있는 일을
           <br />
           질문으로 정리해요

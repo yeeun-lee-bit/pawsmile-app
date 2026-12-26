@@ -45,7 +45,7 @@ export function ArticleClient({ slug }: { slug: string }) {
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">
           {category.label} · {article.readMinutes}분
         </p>
-        <h1 className="mt-2 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
+        <h1 className="mt-2 text-balance font-sans font-semibold text-[27px] leading-[1.38] tracking-[-0.025em] text-foreground">
           {article.title}
         </h1>
         <p className="mt-3 text-pretty text-[15px] leading-relaxed text-muted-foreground">

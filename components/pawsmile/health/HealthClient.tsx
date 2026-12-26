@@ -80,7 +80,7 @@ export function HealthClient() {
       <header className="flex items-end justify-between gap-3 py-2">
         <div>
           <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">매일의 건강관리</p>
-          <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
+          <h1 className="mt-1 font-sans font-semibold text-[28px] leading-[1.25] tracking-[-0.025em] text-foreground">
             건강
           </h1>
         </div>

@@ -78,8 +78,8 @@ export function BottomNav() {
         >
           <span
             className={cn(
-              'flex h-[54px] w-[54px] items-center justify-center rounded-full text-primary-foreground shadow-[0_14px_26px_-10px_rgba(54,92,72,0.68)] ring-[5px] ring-background transition-colors',
-              cameraActive ? 'bg-[#2e5040]' : 'bg-primary',
+              'flex h-[54px] w-[54px] items-center justify-center rounded-full text-primary-foreground shadow-[0_6px_14px_-5px_rgba(36,55,44,0.28)] ring-[5px] ring-background transition-colors',
+              cameraActive ? 'bg-garden-deep' : 'bg-primary',
             )}
           >
             <Camera className="h-[24px] w-[24px]" strokeWidth={2} aria-hidden="true" />

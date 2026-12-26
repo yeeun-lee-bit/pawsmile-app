@@ -39,7 +39,7 @@ const ANGLE_ORDER: SmileAngle[] = ['front', 'left', 'right', 'gum']
 function SectionHeading({ title, sub }: { title: string; sub?: string }) {
   return (
     <div>
-      <h2 className="font-serif text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground">
+      <h2 className="font-sans font-semibold text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground">
         {title}
       </h2>
       {sub ? <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{sub}</p> : null}
@@ -137,7 +137,7 @@ export function CheckClient() {
       <header className="flex items-end justify-between gap-3 py-2">
         <div>
           <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">Smile Check</p>
-          <h1 className="mt-1 font-serif text-[28px] leading-[1.25] tracking-[-0.035em] text-foreground">
+          <h1 className="mt-1 font-sans font-semibold text-[28px] leading-[1.25] tracking-[-0.025em] text-foreground">
             오늘의 미소
           </h1>
         </div>
@@ -268,7 +268,7 @@ export function CheckClient() {
       <section className="mt-8" aria-labelledby="guide-heading">
         <h2
           id="guide-heading"
-          className="font-serif text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
+          className="font-sans font-semibold text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
         >
           촬영 가이드
         </h2>
@@ -293,7 +293,7 @@ export function CheckClient() {
       <section className="mt-8" aria-labelledby="compare-heading">
         <h2
           id="compare-heading"
-          className="font-serif text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
+          className="font-sans font-semibold text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
         >
           이전과 지금
         </h2>
@@ -328,7 +328,7 @@ export function CheckClient() {
       <section className="mt-8" aria-labelledby="timeline-heading">
         <h2
           id="timeline-heading"
-          className="font-serif text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
+          className="font-sans font-semibold text-[21px] leading-[1.35] tracking-[-0.03em] text-foreground"
         >
           촬영 타임라인
         </h2>

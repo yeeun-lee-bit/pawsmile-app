@@ -56,7 +56,7 @@ export function RecordCalendar({
       className="rounded-[26px] border border-line bg-card p-4 shadow-[0_1px_2px_rgba(36,55,44,0.03),0_18px_40px_-30px_rgba(36,55,44,0.25)]"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-serif text-[21px] leading-[1.3] tracking-[-0.03em] text-foreground">
+        <h2 className="font-sans font-semibold text-[21px] leading-[1.3] tracking-[-0.03em] text-foreground">
           {monthTitle}
         </h2>
         <div

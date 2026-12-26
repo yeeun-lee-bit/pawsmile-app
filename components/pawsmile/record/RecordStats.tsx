@@ -30,7 +30,7 @@ const CARD_CLASS =
 
 const ICON_TONE: Record<RecordTone, string> = {
   good: 'bg-sage-soft text-primary',
-  neutral: 'bg-oat-soft text-[#967048]',
+  neutral: 'bg-oat-soft text-clay',
   concern: 'bg-clay-soft text-clay',
 }
 
@@ -47,7 +47,7 @@ function RateBlock({
     <div className="rounded-[18px] bg-background/80 p-3.5 ring-1 ring-line/70">
       <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
       <p className="mt-1.5 flex items-baseline gap-1">
-        <span className="tabular text-[28px] font-bold leading-none tracking-[-0.04em] text-foreground">
+        <span className="tabular text-[28px] font-bold leading-none tracking-[-0.025em] text-foreground">
           {hasSessions ? rate.rate : 0}
         </span>
         <span className="text-[13px] font-semibold text-muted-foreground">%</span>
@@ -141,7 +141,7 @@ export function RecordStats({ onQuickAdd }: { onQuickAdd: (type: AddType) => voi
             {latestWeight ? (
               <>
                 <p className="mt-2 flex items-baseline gap-1">
-                  <span className="tabular text-[27px] font-bold leading-none tracking-[-0.04em] text-foreground">
+                  <span className="tabular text-[27px] font-bold leading-none tracking-[-0.025em] text-foreground">
                     {latestWeight.kg}
                   </span>
                   <span className="text-[14px] font-semibold text-muted-foreground">kg</span>

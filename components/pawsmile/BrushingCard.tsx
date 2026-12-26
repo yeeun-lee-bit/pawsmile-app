@@ -36,7 +36,7 @@ export function BrushingCard() {
     <>
     <section
       aria-labelledby="today-brush-heading"
-      className="relative mt-6 overflow-hidden rounded-[26px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_20px_44px_-24px_rgba(54,92,72,0.75)]"
+      className="relative mt-6 overflow-hidden rounded-[26px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_8px_24px_-14px_rgba(36,55,44,0.38)]"
     >
       <ToothIcon className="pointer-events-none absolute -bottom-8 -right-5 h-40 w-40 text-white/[0.055]" />
 
