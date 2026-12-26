@@ -9,7 +9,7 @@
 | 운영자 | 확정 LY STUDIO | `lib/pawsmile/appInfo.ts` |
 | 문의 이메일 | 확정 yy24030839@gmail.com | `lib/pawsmile/appInfo.ts` |
 | 처리방침 시행일 | 'Google Play에 처음 배포한 날(비공개 테스트 포함)'로 표시. 날짜가 정해지면 교체 | `lib/pawsmile/appInfo.ts`의 `POLICY_DATE` |
-| 서명 키 | **없음** | 3절 |
+| 서명 키 | 기존 업로드 키와 GitHub Secrets 사용 · 최신 빌드 서명 확인 필요 | 3절 |
 
 날짜를 정하면 `POLICY_DATE`에 넣고 `node scripts/privacy.mjs`를 실행합니다. 앱과 `store/privacy-policy.html`에 함께 들어갑니다.
 
@@ -30,7 +30,9 @@
 
 - 테스트용 APK는 빌드마다 서명이 달라, 새 버전을 설치하려면 이전 것을 지워야 할 수 있습니다. 지우면 기록도 사라지니 먼저 백업하세요.
 
-## 3. 서명 키와 서명된 AAB (직접 해야 함)
+## 3. 서명 키와 서명된 AAB (기존 키가 있을 때는 재생성 금지)
+
+기존 키와 Secrets를 등록한 경우 아래 신규 생성 절차는 실행하지 않습니다. 최신 Actions의 서명 확인 결과를 기다리고 기존 업로드 키를 안전하게 백업하세요.
 
 키나 비밀번호를 채팅, 메일, 저장소에 올리지 마세요.
 
@@ -63,7 +65,7 @@
 ## 5. Google Play
 
 0. [Play Console](https://play.google.com/console/signup)에서 개발자 계정을 만듭니다. 등록비 25달러(1회), 신분 확인, 실제 Android 휴대폰 확인이 필요합니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/6112435))
-1. 앱 전용 처리방침·약관을 공식 웹에 게시합니다. `pawsmile-web`에 `/app-privacy/`, `/app-terms/` 페이지를 더하고 배포한 뒤, 로그아웃한 브라우저에서 열어 확인합니다. 열리면 `lib/pawsmile/appInfo.ts`의 `POLICY_PAGES_LIVE`를 `true`로 바꿔 앱에도 링크를 표시합니다.
+1. 앱 전용 처리방침·약관은 2026-12-26 공개 확인했고 앱 링크도 활성화했습니다. 제출 직전 다시 열리는지 확인합니다. 신규 배포 시에는 `pawsmile-web`에 `/app-privacy/`, `/app-terms/` 페이지를 더하고 배포한 뒤, 로그아웃한 브라우저에서 열어 확인합니다. 열리면 `lib/pawsmile/appInfo.ts`의 `POLICY_PAGES_LIVE`를 `true`로 바꿔 앱에도 링크를 표시합니다.
    - 웹에 올리기 어려우면 `store/privacy-policy.html`을 GitHub Pages 같은 공개 주소에 올려도 됩니다.
 2. Play Console에서 앱을 만들고 `store/listing.md`의 문구와 `store/play-icon-512.png`를 사용합니다.
 3. 데이터 보안·콘텐츠 등급·타겟층 설문을 작성합니다. 답변 초안은 `store/listing.md`에 있습니다.
@@ -71,11 +73,11 @@
 5. 2023년 11월 13일 이후 만든 **개인** 개발자 계정은 테스터 12명 이상이 14일 연속 참여해야 정식 출시를 신청할 수 있습니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/14151465))
 6. 새 파일을 올릴 때마다 `android/gradle.properties`의 `pawsmile.versionCode`를 1씩 올립니다.
 
-새 앱은 Android 16(API 36) 이상을 대상으로 해야 하며, 이 프로젝트는 API 37로 설정되어 있습니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/11926878))
+Google Play의 최신 대상 API 정책을 제출 직전에 확인하세요. 이 프로젝트는 API 37을 대상으로 설정되어 있습니다. ([Google 안내](https://support.google.com/googleplay/android-developer/answer/11926878))
 
-## 6. `main` 병합 전에 확인할 것
+## 6. `main` 병합 및 기존 데이터
 
-이 저장소의 `main`은 이전 웹 앱(dentipet)입니다. 새 앱은 같은 주소에 배포되면 이전 저장소(IndexedDB `pawsmile`)를 읽어 자동으로 옮기고 원본은 남겨 둡니다.
+이 저장소의 기존 `main`은 이전 웹 앱(dentipet)이었습니다. 새 앱은 같은 주소에 배포되면 이전 저장소(IndexedDB `pawsmile`)를 읽어 자동으로 옮기고 원본은 남겨 둡니다.
 
 - 운영 중인 웹 `pawsmile-web`은 별도 저장소이며 이 병합의 영향을 받지 않습니다.
 - 이전 웹의 건강 5종·체크리스트는 화면에 모두 나타나지는 않지만 백업에는 보존됩니다.
