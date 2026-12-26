@@ -278,7 +278,7 @@ await section('홈 양치 시간 변경', async () => {
   await sheet(page).getByLabel('기본 양치 시간').fill('06:30')
   await sheet(page).getByRole('button', { name: '취소' }).tap()
   check('취소 시 기존 시간 유지', (await change.innerText()).includes('9:15'))
-  await page.goto(url + '/settings/')
+  await goSettings(page)
   check('설정 화면과 시간 연동', (await page.getByLabel('기본 양치 시간').inputValue()) === '21:15')
   await page.goto(url)
   await change.waitFor()
@@ -498,7 +498,7 @@ await section('설정·백업', async () => {
   await page.getByAltText('보호자 프로필 사진').waitFor()
   const guardian = await dbUntil(page, (d) => Boolean(d.caregiverPhoto))
   check('보호자 사진 저장 및 반려견 사진과 독립', guardian.caregiverPhoto && guardian.pets[0].photo.dataUrl === LEGACY.pets[0].photo.dataUrl)
-  await page.reload(); await page.getByAltText('보호자 프로필 사진').waitFor()
+  await page.goto(url); await nav(page, '우리집'); await page.getByAltText('보호자 프로필 사진').waitFor()
   check('재시작 후 보호자 사진 유지', (await page.getByAltText('보호자 프로필 사진').getAttribute('src')) === guardian.caregiverPhoto)
   await page.getByRole('button', { name: '닉네임 변경' }).tap()
   await sheet(page).getByLabel('보호자 닉네임').last().fill('보리 엄마'); await sheet(page).getByRole('button', { name: '저장' }).tap()
@@ -594,6 +594,15 @@ await section('건강 화면', async () => {
   await page.getByRole('button',{name:'동물병원',exact:true}).tap()
   await context.clearPermissions(); await page.getByRole('button', { name: '지우기' }).tap(); await page.getByRole('button', { name: '현 위치' }).tap()
   await toast(page, '위치를 확인하지 못했어요'); check('위치 거부 시 지역 입력 안내', true)
+  const counts = {}
+  for (const name of ['광주광역시 서구', '전라남도 목포시', '전라북도 전주시', '강원도 춘천시', '서울시 강남구', '충남 천안시', '인천 서구']) {
+    await page.getByLabel('지역 이름').fill(name)
+    await page.waitForFunction(() => /\d+곳/.test(document.querySelector('section[aria-labelledby="hospital-results"]')?.innerText ?? ''))
+    counts[name] = await hospitalList.count()
+  }
+  check('예전 행정구역 이름·줄임말로도 병원을 찾음', Object.values(counts).every((n) => n > 0), JSON.stringify(counts))
+  await page.getByLabel('지역 이름').fill('인천 동구'); await hospitalList.first().waitFor()
+  check('동구 검색에 남동구가 섞이지 않음', (await hospitalList.allInnerTexts()).every((t) => !t.includes('남동구')))
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')
   await page.getByRole('link', { name: /상담 질문 준비/ }).tap(); await at(page, '/consult')

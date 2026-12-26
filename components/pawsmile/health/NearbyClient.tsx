@@ -99,15 +99,14 @@ export function NearbyClient() {
       const position = await getPosition()
       if (id !== requestId.current) return
       if (!Number.isFinite(position.latitude) || !Number.isFinite(position.longitude)) throw new Error('Invalid position')
-      // 행정구역은 기기에서만 계산하고 지도에 전달할 좌표만 약 1km 단위로 줄인다.
-      const rounded = { lat: Number(position.latitude.toFixed(2)), lng: Number(position.longitude.toFixed(2)) }
+      // 행정구역과 거리는 기기에서만 계산한다. 지도에 전달할 좌표는 아래 naverHref에서 약 1km 단위로 줄인다.
       let district: string | null = null
       try {
         const { districtForCoords } = await import('@/lib/pawsmile/district')
         district = districtForCoords(position.latitude, position.longitude)
       } catch { /* 지역 파일을 읽지 못해도 좌표를 사용할 수 있다. */ }
       if (id !== requestId.current) return
-      setCoords(rounded)
+      setCoords({ lat: position.latitude, lng: position.longitude })
       if (district) {
         setRegion(district)
         notify('현재 위치를 확인했어요. 지도에서 검색어로 이어집니다.')
@@ -134,7 +133,7 @@ export function NearbyClient() {
 
   const query = [trimmedRegion, selected.keyword].filter(Boolean).join(' ')
   const naverBase = `https://map.naver.com/p/search/${encodeURIComponent(query)}`
-  const naverHref = coords ? `${naverBase}?c=${coords.lng},${coords.lat},14` : naverBase
+  const naverHref = coords ? `${naverBase}?c=${Number(coords.lng.toFixed(2))},${Number(coords.lat.toFixed(2))},14` : naverBase
   const kakaoHref = `https://map.kakao.com/link/search/${encodeURIComponent(query)}`
 
   const quoted = `‘${query || selected.keyword}’`
@@ -297,7 +296,7 @@ export function NearbyClient() {
                 <li key={hospital.name+hospital.address} className="rounded-[20px] border border-line bg-card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="min-w-0 text-[15px] font-bold text-foreground">{hospital.name}</h3>
-                    {hospital.distance!==null?<span className="shrink-0 rounded-full bg-sage-soft px-2 py-1 text-[12px] font-semibold text-primary">약 {Math.max(0.1,hospital.distance).toFixed(1)}km</span>:null}
+                    {hospital.distance!==null?<span className="shrink-0 rounded-full bg-sage-soft px-2 py-1 text-[12px] font-semibold text-primary">{hospital.distance<1?'약 1km 이내':`약 ${hospital.distance.toFixed(1)}km`}</span>:null}
                   </div>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{hospital.address}</p>
                   <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] tabular-nums text-muted-foreground">
@@ -316,7 +315,7 @@ export function NearbyClient() {
             </ul>
           )}
           {hospitals.length>showCount && hospitalState==='ready' ? <Button variant="outline" className="mt-3 w-full" onClick={()=>setShowCount(n=>n+10)}>병원 더 보기</Button>:null}
-          <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">출처: 행정안전부 지방행정인허가데이터 · {HOSPITAL_DATA_DATE} 갱신본. 영업 등록 상태이며 현재 진료 가능 여부는 보장하지 않아요.</p>
+          <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">출처: 행정안전부 지방행정인허가데이터 · {HOSPITAL_DATA_DATE} 갱신본. 영업 등록 상태이며 현재 진료 가능 여부는 보장하지 않아요. 지역 경계: 국토교통부 V-World(2023) 가공.</p>
         </section>
       ) : null}
 

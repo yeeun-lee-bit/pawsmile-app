@@ -148,7 +148,7 @@ await step('설치·첫 실행', async () => {
     check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', photo.startsWith('data:image/jpeg'), `${Math.round(photo.length / 1333)}KB`)
   } catch (error) {
     shot('fail-first-photo'); check('첫 실행: 카메라로 찍은 사진이 등록 화면에 들어옴', false, String(error.message).split('\n')[0])
-    page = await restart(); await page.getByRole('button', { name: '건너뛰기' }).click(); await page.getByRole('link', { name: '우리 아이 사진 등록' }).click(); await at(page, '/pets/new'); await page.getByRole('button', { name: '오트 캐릭터' }).click()
+    page = await restart(); await page.getByRole('button', { name: '건너뛰기' }).click(); await page.getByRole('link', { name: '우리 아이를 등록해 주세요' }).click(); await at(page, '/pets/new'); await page.getByRole('button', { name: '오트 캐릭터' }).click()
   }
   await page.getByLabel('이름').fill('보리'); await sleep(500); await logShot('01b-pet-new')
   await page.getByRole('button', { name: '등록하기' }).click(); await at(page, '/')
@@ -213,6 +213,22 @@ await step('백업', async () => {
   const name = sh('ls /sdcard/Documents/PAWSMILE/').trim()
   const saved = JSON.parse(sh(`cat /sdcard/Documents/PAWSMILE/${name}`)); const now = await readDb(page)
   check('Documents/PAWSMILE에 실제 백업 파일 생성·내용 일치', saved.app === 'PAWSMILE' && saved.state.pets[0].name === now.pets[0].name && saved.state.brushing.length === now.brushSessions.length && saved.state.photos.length === now.smilePhotos.length, name)
+})
+await step('동물병원 찾기', async () => {
+  sh('cmd location set-location-enabled true || true')
+  await nav(page, '건강').catch(async () => { await page.goto('https://localhost/'); await nav(page, '건강') })
+  await at(page, '/health'); await page.getByRole('link', { name: /동물병원 찾기/ }).click(); await at(page, '/nearby')
+  await page.getByRole('button', { name: '현 위치' }).click()
+  await tapUi(/permission_allow_foreground_only_button"/)
+  const found = await until(async () => { adb('emu', 'geo', 'fix', '126.80', '37.38'); return page.getByText('현재 위치 주변으로 검색해요.').isVisible() }, 40_000, 1000)
+  const region = await page.getByLabel('지역 이름').inputValue()
+  check('현 위치: 대략적 위치 권한만으로 지역을 찾음', found && region.startsWith('경기도'), region)
+  const call = page.locator('section[aria-labelledby="hospital-results"] a[href^="tel:"]').first(); await call.waitFor(); await sleep(500); shot('05b-hospitals')
+  const number = (await call.getAttribute('href')).slice(4); await call.click()
+  const dialed = await until(() => /dialer/i.test(top()) && ui().replace(/[\s()-]/g, '').includes(number), 60_000, 1500)
+  shot('05c-dialer'); check('전화하기: 번호가 입력된 전화 앱이 열림', dialed, top().trim().split(' ').at(-2))
+  check('전화가 바로 걸리지 않음', /mCallState=0/.test(sh('dumpsys telephony.registry | grep -m1 mCallState || true')))
+  launch(); await sleep(1500); await page.getByRole('button', { name: '뒤로 가기' }).click(); await at(page, '/health')
 })
 await step('카메라', async () => {
   await nav(page, '촬영').catch(async () => { await page.goto('https://localhost/'); await nav(page, '촬영') })

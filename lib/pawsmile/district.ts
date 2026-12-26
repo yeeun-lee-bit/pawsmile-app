@@ -27,7 +27,7 @@ export function districtForCoords(lat: number, lng: number): string | null {
   const x=lng*10000, y=lat*10000
   for (const [name, polygons] of districts) {
     for (const [outer,...holes] of polygons) {
-      if (contains(decode(outer),x,y) && !holes.some(hole=>contains(decode(hole),x,y))) return name
+      if (contains(decode(outer),x,y) && !holes.some(hole=>contains(decode(hole),x,y))) return [...new Set(name.split(' '))].join(' ') // '세종특별자치시 세종특별자치시' 방지
     }
   }
   return null
