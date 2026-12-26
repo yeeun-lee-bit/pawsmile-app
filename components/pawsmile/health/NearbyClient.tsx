@@ -19,12 +19,9 @@ interface PlaceCategory {
 
 const CATEGORIES: PlaceCategory[] = [
   { id: 'vet', label: '동물병원', hint: '가까운 일반 동물병원', keyword: '동물병원' },
-  { id: 'dental', label: '치과 진료', hint: '치아와 구강 진료', keyword: '동물병원 치과' },
-  { id: 'eye', label: '안과 진료', hint: '눈 질환 진료', keyword: '동물병원 안과' },
-  { id: 'senior', label: '노령견 진료', hint: '노령견 건강 검진', keyword: '노령견 동물병원' },
-  { id: 'emergency', label: '응급 동물병원', hint: '24시 응급 진료', keyword: '24시 동물병원' },
-  { id: 'walk', label: '산책 장소', hint: '강아지와 걷기 좋은 곳', keyword: '반려견 산책 장소' },
-  { id: 'meetup', label: '반려견 모임', hint: '동네 모임과 클래스', keyword: '반려견 모임' },
+  { id: 'dental', label: '치과 진료', hint: '상호에 치과·덴탈 표기', keyword: '동물병원 치과' },
+  { id: 'eye', label: '안과 진료', hint: '상호에 안과 표기', keyword: '동물병원 안과' },
+  { id: 'emergency', label: '응급 동물병원', hint: '상호에 24시·응급 표기', keyword: '24시 동물병원' },
 ]
 
 interface Coords {
@@ -68,7 +65,7 @@ export function NearbyClient() {
 
   const trimmedRegion = region.trim()
   const hasLocation = Boolean(trimmedRegion || coords)
-  const isHospitalCategory = !['walk','meetup'].includes(selected.id)
+  const isHospitalCategory = true
   useEffect(() => {
     if (!hasLocation || !isHospitalCategory) return
     let cancelled=false
@@ -134,14 +131,14 @@ export function NearbyClient() {
 
   return (
     <div className="screen-enter px-5 pb-[max(env(safe-area-inset-bottom),2rem)]">
-      <PageHeader title="우리 동네" backHref="/health" />
+      <PageHeader title="동물병원 찾기" backHref="/health" />
 
       <div className="mt-5">
         <p className="text-[12px] font-semibold tracking-[0.02em] text-primary/90">지도에서 찾기</p>
         <h1 className="mt-1.5 text-balance font-serif text-[27px] leading-[1.38] tracking-[-0.04em] text-foreground">
-          가까운 병원과
+          가까운 동물병원을
           <br />
-          산책 장소를 찾아요
+          찾아보세요
         </h1>
         <p className="mt-3 text-pretty text-[14px] leading-relaxed text-muted-foreground">
           공공데이터에 등록된 가까운 동물병원을 확인하고, 지도 앱으로 상세 정보를 확인할 수 있어요.
@@ -211,7 +208,7 @@ export function NearbyClient() {
 
       <section aria-labelledby="category-heading" className="mt-6">
         <h2 id="category-heading" className="text-[17px] font-bold tracking-[-0.02em] text-foreground">
-          무엇을 찾으세요?
+          어떤 진료를 찾으세요?
         </h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {CATEGORIES.map((category) => {

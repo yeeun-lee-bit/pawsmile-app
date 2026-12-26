@@ -228,10 +228,10 @@ export function HealthClient() {
               <MapPin className="h-[20px] w-[20px]" aria-hidden="true" />
             </span>
             <span className="mt-3 block text-[15px] font-bold tracking-[-0.02em] text-foreground">
-              우리 동네
+              동물병원 찾기
             </span>
             <span className="mt-0.5 block text-pretty text-[12px] leading-relaxed text-muted-foreground">
-              주변 동물병원과 산책 장소 찾기
+              가까운 병원과 응급 진료 후보 찾기
             </span>
           </Link>
           <Link

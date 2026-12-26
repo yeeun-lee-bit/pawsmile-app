@@ -557,7 +557,7 @@ await section('건강 화면', async () => {
   await page.getByRole('button', { name: '구강', exact: true }).tap(); await page.getByRole('link', { name: /양치 적응 프로그램/ }).tap(); await page.getByRole('checkbox').nth(2).tap()
   check('적응 프로그램 단계 저장', (await dbUntil(page, (s) => s.programProgress.pet_a.length === 3)).programProgress.pet_a.join() === 'p1,p2,p3')
   await page.getByRole('button', { name: '뒤로 가기' }).tap(); await at(page, '/health')
-  await page.getByRole('link', { name: /우리 동네/ }).tap()
+  await page.getByRole('link', { name: /동물병원 찾기/ }).tap()
   await page.getByLabel('지역 이름').fill('시흥시'); await page.getByRole('button', { name: '현 위치' }).tap()
   await page.getByText('현재 위치 주변으로 검색해요.').waitFor()
   const naver = await page.getByRole('link', { name: /네이버지도/ }).getAttribute('href')
@@ -958,7 +958,7 @@ await section('모바일 화면', async () => {
     await page.goBack(); await at(page, '/record')
     await nav(page, '촬영'); await at(page, '/check'); await visit('check')
     await nav(page, '건강'); await at(page, '/health'); await visit('health')
-    for (const [link, path] of [[/양치 적응/, '/health/program'], [/우리 동네/, '/nearby'], [/상담 질문/, '/consult']]) {
+    for (const [link, path] of [[/양치 적응/, '/health/program'], [/동물병원 찾기/, '/nearby'], [/상담 질문/, '/consult']]) {
       if (path === '/health/program') await page.getByRole('button', { name: '구강', exact: true }).tap()
       await page.getByRole('link', { name: link }).tap(); await at(page, path); await visit(path.split('/').pop()); await page.goBack(); await at(page, '/health')
     }
