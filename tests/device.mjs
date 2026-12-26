@@ -219,7 +219,10 @@ await step('동물병원 찾기', async () => {
   await nav(page, '건강').catch(async () => { await page.goto('https://localhost/'); await nav(page, '건강') })
   await at(page, '/health'); await page.getByRole('link', { name: /동물병원 찾기/ }).click(); await at(page, '/nearby')
   await page.getByRole('button', { name: '현 위치' }).click()
-  await tapUi(/permission_allow_foreground_only_button"/)
+  // 권한 창이 그려지는 중에 누르면 눌림이 사라질 수 있으므로, 창이 닫힐 때까지 다시 누른다.
+  await until(() => /GrantPermissionsActivity/.test(top()), 30_000)
+  const closed = await until(async () => { const allow = node(ui(), /permission_allow_foreground_only_button"/); if (allow) sh(`input tap ${allow.x} ${allow.y}`); await sleep(1500); return !/GrantPermissionsActivity/.test(top()) }, 60_000)
+  check('위치 권한 창이 뜨고 허용됨', closed)
   const found = await until(async () => { adb('emu', 'geo', 'fix', '126.80', '37.38'); return page.getByText('현재 위치 주변으로 검색해요.').isVisible() }, 40_000, 1000)
   const region = await page.getByLabel('지역 이름').inputValue()
   check('현 위치: 대략적 위치 권한만으로 지역을 찾음', found && region.startsWith('경기도'), region)
