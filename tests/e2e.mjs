@@ -626,16 +626,23 @@ await section('건강 카테고리·설정 아이콘', async () => {
   const { page, context } = await open({ seed: LEGACY })
   await nav(page, '건강'); await at(page, '/health')
   const program = page.getByRole('link', { name: /양치 적응 프로그램/ }), wrong = []
-  const rows = { 구강: '구강 건강', 눈: '눈 건강', 피부: '피부 건강' }
+  const rows = { 구강: '구강 건강', 눈: '눈 건강', 피부: '피부 건강', 노령견: '노령견 건강', '영양·체중': '영양 및 체중', 예방: '예방 관리' }
+  const cards = { 전체: 'all', 구강: 'oral', 눈: 'eyes', 피부: 'skin', 노령견: 'senior', '영양·체중': 'nutrition', 예방: 'prevention' }
+  const destinations = { 전체: '/health/two-minute-brushing-habit', 구강: '/health/program', 눈: '/health/eye-discharge-signs', 피부: '/health/when-itching-needs-attention', 노령견: '/health/noticing-slow-changes', '영양·체중': '/health/measuring-each-meal', 예방: '/health/signs-you-need-a-vet' }
   const tabs = await page.locator('button[aria-pressed]').allInnerTexts()
   for (let round = 0; round < 3; round += 1) for (const tab of [...tabs, ...[...tabs].reverse()]) {
     await page.getByRole('button', { name: tab, exact: true }).tap()
     const shown = (await program.count()) === 1
     const labels = [...new Set((await page.locator('section[aria-labelledby=articles-heading] li span span:first-child').allInnerTexts()).map((t) => t.split(' · ')[0]))]
     const heading = await page.locator('#articles-heading').innerText()
+    const card = page.locator('[data-health-card]')
+    const cardId = (await card.count()) === 1 ? await card.getAttribute('data-health-card') : null
+    const cardHref = cardId ? (await card.getAttribute('href'))?.replace(/\/$/, '') : null
+    const duplicate = tab !== '전체' && tab !== '구강' && (await page.locator('section[aria-labelledby=articles-heading] a').evaluateAll((links, href) => links.some((a) => a.getAttribute('href')?.replace(/\/$/, '') === href), cardHref))
+    if (cardId !== cards[tab] || cardHref !== destinations[tab] || duplicate) wrong.push(`카드 ${tab}:${cardId}/${cardHref}/중복:${duplicate}`)
     if (shown !== (tab === '구강') || (tab !== '전체' && (labels.length !== 1 || labels[0] !== heading)) || (rows[tab] && labels[0] !== rows[tab])) wrong.push(`${tab}:${shown}/${labels}/${heading}`)
   }
-  check(`카테고리 ${tabs.length}개를 3회 왕복해도 해당 글·프로그램만 표시`, wrong.length === 0, wrong.slice(0, 4).join(' | ') || tabs.join('·'))
+  check(`카테고리 ${tabs.length}개를 3회 왕복해도 해당 글·카드·링크만 표시`, wrong.length === 0, wrong.slice(0, 4).join(' | ') || tabs.join('·'))
   await page.goto(url); await nav(page, '건강'); check('다시 열면 전체에서 시작하고 프로그램 카드 없음', (await program.count()) === 0 && (await page.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')) === 'true')
   await goSettings(page)
   const icons = await page.evaluate(() => [...document.querySelectorAll('main section')].flatMap((s) => [...s.querySelectorAll(':scope > div > *')]).map((row) => { const chip = row.firstElementChild, svg = chip.querySelector('svg'), a = chip.getBoundingClientRect(), b = row.getBoundingClientRect(); return { name: row.innerText.split('\n')[0], ok: Boolean(svg) && svg.getBoundingClientRect().width === 19 && svg.getAttribute('stroke-width') === '2' && a.width === 40 && Math.round(a.left - b.left) === 16 && Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 1.5 } }))

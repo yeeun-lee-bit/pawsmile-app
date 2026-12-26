@@ -65,12 +65,14 @@ export function HealthClient() {
   const nextStep = PROGRAM_STEPS.find((step) => !doneIds.includes(step.id)) ?? null
 
   const featured = useMemo(() => HEALTH_ARTICLES.find((article) => article.featured), [])
+  // 구강은 진행률이 있는 실제 적응 프로그램, 나머지는 해당 주제의 대표 가이드로 연결한다.
+  const categoryGuide = filter !== 'all' && filter !== 'oral' ? getArticlesByCategory(filter)[0] : undefined
   const list = useMemo(() => {
     if (filter === 'all') {
       return HEALTH_ARTICLES.filter((article) => article.slug !== featured?.slug)
     }
-    return getArticlesByCategory(filter)
-  }, [filter, featured?.slug])
+    return getArticlesByCategory(filter).filter((article) => article.slug !== categoryGuide?.slug)
+  }, [filter, featured?.slug, categoryGuide?.slug])
 
   return (
     <div className="screen-enter px-5 pt-[max(env(safe-area-inset-top),0.75rem)]">
@@ -122,6 +124,7 @@ export function HealthClient() {
       {filter === 'all' && featured ? (
         <Link
           href={`/health/${featured.slug}`}
+          data-health-card="all"
           className="pressable mt-3 block overflow-hidden rounded-[26px] border border-line bg-card shadow-[0_1px_2px_rgba(36,55,44,0.03),0_18px_44px_-32px_rgba(36,55,44,0.3)]"
         >
           <span className="block aspect-[16/10] w-full overflow-hidden bg-oat-soft">
@@ -153,6 +156,7 @@ export function HealthClient() {
       {filter === 'oral' ? (
         <Link
           href="/health/program"
+          data-health-card="oral"
           className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
         >
           <span className="flex items-center justify-between gap-3">
@@ -179,6 +183,30 @@ export function HealthClient() {
                 )}
               />
             ))}
+          </span>
+        </Link>
+      ) : categoryGuide ? (
+        <Link
+          href={`/health/${categoryGuide.slug}`}
+          data-health-card={categoryGuide.category}
+          className="pressable mt-5 block rounded-[24px] bg-primary px-5 pb-5 pt-5 text-primary-foreground shadow-[0_18px_40px_-24px_rgba(54,92,72,0.7)]"
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-semibold text-primary-foreground/90">
+              {getCategory(categoryGuide.category).label} 가이드
+            </span>
+            <span className="shrink-0 rounded-full border border-white/20 px-2.5 py-1 text-[12px] font-semibold">
+              {categoryGuide.readMinutes}분 읽기
+            </span>
+          </span>
+          <span className="mt-3 block text-pretty text-[19px] font-bold leading-snug tracking-[-0.025em]">
+            {categoryGuide.title}
+          </span>
+          <span className="mt-1 block text-pretty text-[13px] leading-relaxed text-primary-foreground/90">
+            {categoryGuide.dek}
+          </span>
+          <span className="mt-4 flex items-center justify-end gap-1.5 text-[12px] font-semibold text-primary-foreground">
+            가이드 읽기 <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </span>
         </Link>
       ) : null}
