@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(RingerPlugin.class);
         registerPlugin(NearbyLocationPlugin.class);
+        registerPlugin(HospitalDialerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Crosshair, ExternalLink, MapPin } from 'lucide-react'
+import { Crosshair, ExternalLink, MapPin, Phone, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { Button } from '@/components/pawsmile/Button'
@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/pawsmile/PageHeader'
 import { usePawsmile } from '@/lib/pawsmile/store'
 import { josa } from '@/lib/pawsmile/korean'
 import { cn } from '@/lib/utils'
-import { filterHospitals, loadHospitals, HOSPITAL_DATA_DATE, type HospitalRow } from '@/lib/pawsmile/hospitals'
+import { filterHospitals, loadHospitals, HOSPITAL_DATA_DATE, hospitalPhone, DEFAULT_HOSPITAL_FILTERS, type HospitalFilters, type HospitalSort, type HospitalRow } from '@/lib/pawsmile/hospitals'
 
 interface PlaceCategory {
   id: string
@@ -28,6 +28,8 @@ interface Coords {
   lat: number
   lng: number
 }
+
+const HospitalDialer = registerPlugin<{ openDialer(options: { number: string }): Promise<void> }>('HospitalDialer')
 
 const NearbyLocation = registerPlugin<{ getCurrentPosition(): Promise<{ latitude: number; longitude: number }> }>('NearbyLocation')
 
@@ -63,6 +65,14 @@ export function NearbyClient() {
   const [showCount,setShowCount] = useState(5)
   const [hospitalRetry,setHospitalRetry] = useState(0)
 
+  const [filters,setFilters] = useState<HospitalFilters>(DEFAULT_HOSPITAL_FILTERS)
+  const sort: HospitalSort = filters.sort==='distance'&&!coords?'name':filters.sort
+  const sortLabels: Record<HospitalSort,string> = {distance:'가까운 순',name:'이름순',region:'주소순'}
+  const dial = async (number: string) => {
+    try { await HospitalDialer.openDialer({number}) }
+    catch { notify('전화 앱을 열지 못했어요. 전화번호를 직접 입력해 주세요.') }
+  }
+
   const trimmedRegion = region.trim()
   const hasLocation = Boolean(trimmedRegion || coords)
   const isHospitalCategory = true
@@ -73,8 +83,8 @@ export function NearbyClient() {
     void loadHospitals().then(rows=>{if(!cancelled){setHospitalRows(rows);setHospitalState('ready')}}).catch(()=>{if(!cancelled)setHospitalState('error')})
     return ()=>{cancelled=true}
   },[hasLocation,isHospitalCategory,hospitalRetry])
-  useEffect(()=>setShowCount(5),[trimmedRegion,coords,selected.id])
-  const hospitals=useMemo(()=>filterHospitals(hospitalRows,trimmedRegion,coords,selected.id),[hospitalRows,trimmedRegion,coords,selected.id])
+  useEffect(()=>setShowCount(5),[trimmedRegion,coords,selected.id,filters])
+  const hospitals=useMemo(()=>filterHospitals(hospitalRows,trimmedRegion,coords,selected.id,filters),[hospitalRows,trimmedRegion,coords,selected.id,filters])
 
   const [locationMessage, setLocationMessage] = useState('')
   const requestId = useRef(0)
@@ -240,12 +250,38 @@ export function NearbyClient() {
         <section className="mt-5" aria-labelledby="hospital-results">
           <div className="flex items-end justify-between gap-2">
             <h2 id="hospital-results" className="text-[17px] font-bold tracking-[-0.02em] text-foreground">주변 동물병원</h2>
-            {hospitalState==='ready' ? <span className="text-[12px] text-muted-foreground">{hospitals.length}곳 · {coords?'가까운 순':'이름 순'}</span> : null}
+            {hospitalState==='ready' ? <span className="text-[12px] text-muted-foreground">{hospitals.length}곳 · {sortLabels[sort]}</span> : null}
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
-            {coords?'현재 위치 반경 약 15km, 거리 표시는 대략적인 직선 거리예요.':'입력한 지역의 등록 병원을 표시해요.'}
+            {coords?`현재 위치 반경 약 ${filters.radiusKm}km, 거리는 대략적인 직선 거리예요.`:'입력한 지역의 등록 병원을 표시해요.'}
             {selected.id!=='vet'?' 상호명에 해당 키워드가 있는 후보만 보여요. 해당 진료와 운영시간은 병원에 직접 확인해 주세요.':''}
           </p>
+          <div className="mt-3 space-y-3 rounded-[20px] border border-line bg-card p-3.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"/>
+              <input aria-label="병원명·주소 검색" placeholder="병원명 또는 주소 검색" value={filters.search} onChange={e=>setFilters(f=>({...f,search:e.target.value.slice(0,60)}))} className="h-11 w-full rounded-[13px] border border-line bg-background pl-9 pr-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/20"/>
+            </div>
+            <div className={cn('grid gap-2',coords?'grid-cols-2':'grid-cols-1')}>
+              <label className="flex min-w-0 flex-col gap-1 text-[12px] font-semibold text-muted-foreground">
+                정렬
+                <select aria-label="정렬" value={sort} onChange={e=>setFilters(f=>({...f,sort:e.target.value as HospitalSort}))} className="h-11 min-w-0 rounded-[12px] border border-line bg-background px-2.5 text-[13px] text-foreground">
+                  <option value="distance" disabled={!coords}>가까운 순</option><option value="name">이름순 (가나다)</option><option value="region">주소순</option>
+                </select>
+              </label>
+              {coords?<label className="flex min-w-0 flex-col gap-1 text-[12px] font-semibold text-muted-foreground">
+                검색 반경
+                <select aria-label="검색 반경" value={filters.radiusKm} onChange={e=>setFilters(f=>({...f,radiusKm:Number(e.target.value)}))} className="h-11 min-w-0 rounded-[12px] border border-line bg-background px-2.5 text-[13px] text-foreground">
+                  {[3,5,10,15,30].map(km=><option key={km} value={km}>{km}km 이내</option>)}
+                </select>
+              </label>:null}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex min-h-10 items-center gap-2 text-[13px] text-foreground">
+                <input type="checkbox" checked={filters.phoneOnly} onChange={e=>setFilters(f=>({...f,phoneOnly:e.target.checked}))} className="h-4 w-4 accent-primary"/> 전화 연결 가능한 병원만
+              </label>
+              <button type="button" onClick={()=>setFilters({...DEFAULT_HOSPITAL_FILTERS})} className="min-h-10 text-[12px] font-semibold text-primary">필터 초기화</button>
+            </div>
+          </div>
           {hospitalState==='loading' ? <p role="status" className="mt-3 text-[13px] text-muted-foreground">병원 정보를 불러오고 있어요.</p> : hospitalState==='error' ? (
             <div className="mt-3 rounded-[18px] border border-line bg-card p-4 text-[13px] text-muted-foreground">
               병원 정보를 불러오지 못했어요. 아래 지도 검색을 이용할 수 있어요.
@@ -253,25 +289,30 @@ export function NearbyClient() {
             </div>
           ) : hospitals.length===0 ? (
             <p className="mt-3 rounded-[18px] border border-dashed border-line p-4 text-[13px] text-muted-foreground">
-              등록 정보에서 해당 조건의 병원을 찾지 못했어요. 아래 지도로 추가 검색해 주세요.
+              조건에 맞는 병원이 없어요. 검색 반경이나 필터를 변경하거나 아래 지도에서 추가 검색해 주세요.
             </p>
           ) : (
             <ul className="mt-3 space-y-2.5">
-              {hospitals.slice(0,showCount).map(hospital=>(
+              {hospitals.slice(0,showCount).map(hospital=>{ const phone=hospitalPhone(hospital.phone); return (
                 <li key={hospital.name+hospital.address} className="rounded-[20px] border border-line bg-card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="min-w-0 text-[15px] font-bold text-foreground">{hospital.name}</h3>
                     {hospital.distance!==null?<span className="shrink-0 rounded-full bg-sage-soft px-2 py-1 text-[12px] font-semibold text-primary">약 {Math.max(0.1,hospital.distance).toFixed(1)}km</span>:null}
                   </div>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{hospital.address}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {hospital.phone ? (/^0\d{8,10}$/.test(hospital.phone.replace(/\D/g,'')) ? (
-                      <a className="pressable inline-flex min-h-10 items-center rounded-full border border-line px-3 text-[12px] font-semibold text-primary" href={`tel:${hospital.phone.replace(/\D/g,'')}`}>전화 {hospital.phone}</a>
-                    ) : <span className="inline-flex min-h-10 items-center text-[12px] text-muted-foreground">전화번호 {hospital.phone}</span>) : null}
-                    <a className="pressable inline-flex min-h-10 items-center rounded-full border border-line px-3 text-[12px] font-semibold text-primary" href={`https://map.naver.com/p/search/${encodeURIComponent(hospital.name+' '+hospital.address)}`} target="_blank" rel="noreferrer noopener">지도에서 보기 <ExternalLink className="ml-1 h-3 w-3" aria-hidden="true"/></a>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[13px] tabular-nums text-muted-foreground">
+                    <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+                    {phone.display?<span className="font-medium text-foreground">{phone.display}</span>:<span>전화번호 미등록</span>}
+                    {phone.display&&!phone.dial?<span className="text-[11px]">번호 확인 필요</span>:null}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {phone.dial ? (
+                      <a aria-label={hospital.name+' 전화하기'} className="pressable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[13px] bg-primary px-2 text-[13px] font-semibold text-primary-foreground" href={'tel:'+phone.dial} onClick={e=>{if(Capacitor.getPlatform()==='android'&&Capacitor.isPluginAvailable('HospitalDialer')){e.preventDefault();void dial(phone.dial!)}}}><Phone className="h-4 w-4" aria-hidden="true"/> 전화하기</a>
+                    ) : <span aria-disabled="true" className="inline-flex min-h-11 items-center justify-center rounded-[13px] border border-line bg-background px-2 text-[12px] text-muted-foreground">전화 연결 불가</span>}
+                    <a className="pressable inline-flex min-h-11 items-center justify-center gap-1 rounded-[13px] border border-line px-2 text-[13px] font-semibold text-primary" href={`https://map.naver.com/p/search/${encodeURIComponent(hospital.name+' '+hospital.address)}`} target="_blank" rel="noreferrer noopener">지도 보기 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true"/></a>
                   </div>
                 </li>
-              ))}
+              )})}
             </ul>
           )}
           {hospitals.length>showCount && hospitalState==='ready' ? <Button variant="outline" className="mt-3 w-full" onClick={()=>setShowCount(n=>n+10)}>병원 더 보기</Button>:null}
